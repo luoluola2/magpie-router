@@ -32,6 +32,7 @@ from magpie_router.store import (
     catalog_completeness,
     initialize,
     latest_completeness,
+    record_maintenance,
     sync_observation,
 )
 
@@ -256,6 +257,49 @@ class StoreTests(unittest.TestCase):
                 return f"  Work  group/work\n  routing   order\n  stays     turn\n  models    1 {member}  child\n"
             raise AssertionError(arguments)
         return respond
+
+
+class MaintenanceTests(unittest.TestCase):
+    """验证长期维护运行摘要忽略凭据、额度原文和候选明细。"""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.db = Path(self.directory.name) / "router.db"
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def test_record_maintenance_stores_summary_only(self):
+        """运行记录只落摘要、计数和证据路径，不落凭据或额度原文。"""
+        run_id = record_maintenance(
+            "当前路由 + 建档供应商 + [MR] 引用",
+            "21 条报价全部为 current；2 个候选；1 项待批准",
+            catalog_status="partial",
+            candidate_count=2,
+            proposal_count=1,
+            decision="pending",
+            evidence_path="state/evidence/maintenance-20261112T120000Z.md",
+            path=self.db,
+        )
+        connection = sqlite3.connect(self.db)
+        connection.row_factory = sqlite3.Row
+        try:
+            row = dict(
+                connection.execute(
+                    "SELECT * FROM maintenance_runs WHERE id=?", (run_id,)
+                ).fetchone()
+            )
+        finally:
+            connection.close()
+        self.assertEqual(row["catalog_status"], "partial")
+        self.assertEqual(row["candidate_count"], 2)
+        self.assertEqual(row["proposal_count"], 1)
+        self.assertEqual(row["decision"], "pending")
+        self.assertEqual(
+            row["evidence_path"], "state/evidence/maintenance-20261112T120000Z.md"
+        )
+        self.assertNotIn("sk-", row["summary"])
+        self.assertNotIn("token", row["summary"])
 
 
 class ApplyTests(unittest.TestCase):

@@ -103,6 +103,18 @@ CREATE TABLE IF NOT EXISTS provider_offers (
     error_code TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS provider_offers_by_model ON provider_offers(model_id);
+CREATE TABLE IF NOT EXISTS maintenance_runs (
+    id INTEGER PRIMARY KEY,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    scope TEXT NOT NULL,
+    catalog_status TEXT NOT NULL DEFAULT '',
+    candidate_count INTEGER NOT NULL DEFAULT 0,
+    proposal_count INTEGER NOT NULL DEFAULT 0,
+    decision TEXT NOT NULL DEFAULT '',
+    evidence_path TEXT NOT NULL DEFAULT '',
+    summary TEXT NOT NULL DEFAULT ''
+);
 """
 
 
@@ -161,6 +173,38 @@ def initialize(path: Path | None = None) -> Path:
                 "ALTER TABLE rules ADD COLUMN use_effort TEXT NOT NULL DEFAULT ''"
             )
     return target
+
+
+def record_maintenance(
+    scope: str,
+    summary: str,
+    catalog_status: str = "",
+    candidate_count: int = 0,
+    proposal_count: int = 0,
+    decision: str = "",
+    evidence_path: str = "",
+    path: Path | None = None,
+) -> int:
+    """追加一次长期维护运行摘要，不保存候选明细、额度原文或凭据。"""
+    now = datetime.now(timezone.utc).isoformat()
+    with connect(initialize(path)) as connection:
+        cursor = connection.execute(
+            "INSERT INTO maintenance_runs (started_at, finished_at, scope, catalog_status, candidate_count, proposal_count, decision, evidence_path, summary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                now,
+                now,
+                scope,
+                catalog_status,
+                candidate_count,
+                proposal_count,
+                decision,
+                evidence_path,
+                summary,
+            ),
+        )
+        if cursor.lastrowid is None:
+            raise MagpieError("无法记录维护运行。")
+        return cursor.lastrowid
 
 
 def catalog_completeness(providers_output: str) -> str:

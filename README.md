@@ -38,7 +38,7 @@ magpie-router models
 
 SQLite 镜像默认位于 `state/db/magpie-router.db`，可用 `MAGPIE_ROUTER_DB` 覆盖。回滚快照、脱敏证据和工作记录位于 `state/snapshots/`、`state/evidence/`、`state/work/`；这些目录不进入 Git。
 
-数据库结构见 `docs/database.md`，控制流程与模块职责见 `docs/architecture.md`，领域术语见 `GLOSSARY.md`。Agent 的路由工作流程见 `skills/magpie-router/SKILL.md`，项目标准与授权边界见 `AGENTS.md`。
+数据库结构见 `docs/database.md`，控制流程与模块职责见 `docs/architecture.md`，领域术语见 `GLOSSARY.md`。Agent 的路由工作流程见 `skills/magpie-router/SKILL.md`，长期复查见 `skills/magpie-maintain/SKILL.md`，项目标准与授权边界见 `AGENTS.md`。
 
 ## 验证
 
