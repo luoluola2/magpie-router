@@ -6,13 +6,13 @@
 
 ## 安装
 
-要求 Python 3.10+ 和已运行的 `magpie`。本项目使用标准库作为运行时依赖；在仓库根目录安装可编辑包：
+要求 Python 3.10+ 和已运行的 `magpie`。本项目使用标准库作为运行时依赖；在仓库根目录用 [uv](https://docs.astral.sh/uv/) 建立环境：
 
 ```sh
-python -m pip install -e .
+uv sync
 ```
 
-安装后可从任意工作目录使用 `magpie-router`。`python -m magpie_router` 也可用于本地开发。
+`uv sync` 创建 `.venv/` 并按 `uv.lock` 安装可编辑包；依赖或版本变更后用 `uv lock` 更新锁文件并一并提交。之后用 `uv run magpie-router …` 运行命令，或激活 `.venv` 后直接调用；`uv run python -m magpie_router` 用于本地开发。
 
 magpie CLI 依次从 `MAGPIE_CLI`、PATH 和应用标准安装位置查找。上下文元数据默认从 `http://127.0.0.1:3425/v1/models` 读取，可通过 `MAGPIE_MODELS_URL` 覆盖；若接口需要认证，本实现会明确失败，不读取密钥文件或自动创建凭据。
 
@@ -39,8 +39,9 @@ SQLite 镜像默认位于 `state/db/magpie-router.db`，可用 `MAGPIE_ROUTER_DB
 ## 验证
 
 ```sh
-python -m unittest discover -s tests -v
-magpie-router --help
+uv sync
+uv run python -m unittest discover -s tests -v
+uv run magpie-router --help
 ```
 
 不要提交凭据、magpie 备份、完整会话、原始请求、个人使用记录或本机绝对路径。

@@ -30,7 +30,7 @@
 - 使用 Python 标准库，保持无第三方运行时依赖；支持 Python 3.10+ 和 Windows。
 - 手写函数使用简洁的中文 docstring，说明职责、重要参数、返回值及副作用。
 - 对外部命令输出进行边界解析，失败时保留诊断信息，不把解析失败当成空配置。
-- 在干净环境先运行 `python -m pip install -e .`，再运行 `python -m unittest discover -s tests -v`；涉及 CLI 时运行 `magpie-router --help` 和只读 smoke test。
+- 在干净环境先运行 `uv sync`，再用 `uv run python -m unittest discover -s tests -v`；涉及 CLI 时运行 `uv run magpie-router --help` 和只读 smoke test。
 
 ## 文件与协作
 
