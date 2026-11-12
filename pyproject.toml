@@ -17,3 +17,6 @@ packages = ["magpie_router"]
 
 [tool.pyright]
 extraPaths = ["src"]
+
+[tool.ruff]
+target-version = "py310"

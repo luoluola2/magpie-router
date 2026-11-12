@@ -64,6 +64,29 @@ CREATE TABLE IF NOT EXISTS apply_log (
     ok INTEGER NOT NULL,
     error TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS model_catalog (
+    model_id TEXT PRIMARY KEY,
+    context TEXT,
+    max_output TEXT,
+    vision TEXT,
+    reasoning TEXT,
+    spec_sources_json TEXT NOT NULL DEFAULT '{}',
+    input_price TEXT,
+    output_price TEXT,
+    cache_read_price TEXT,
+    cache_write_price TEXT,
+    cache_write_1h_price TEXT,
+    price_tiers_json TEXT NOT NULL DEFAULT '[]',
+    price_known INTEGER NOT NULL DEFAULT 0,
+    price_source TEXT NOT NULL DEFAULT '',
+    billing_type TEXT NOT NULL,
+    price_kind TEXT NOT NULL,
+    fetched_at TEXT,
+    last_attempt_at TEXT NOT NULL,
+    catalog_completeness TEXT NOT NULL DEFAULT 'partial',
+    status TEXT NOT NULL CHECK (status IN ('current', 'stale')),
+    error_code TEXT NOT NULL DEFAULT ''
+);
 """
 
 
