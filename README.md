@@ -30,7 +30,7 @@ magpie-router models
 
 `config/routing.json` 是唯一的 v4 期望路由。`route diff` 同步本地镜像并显示完整规范与实时配置的差异；`route apply --yes` 按依赖顺序应用这份规范中的差异。应用前必须重新观测，并确认差异中的每个写入组都在本次明确批准范围内。应用会逐组记录结果，失败组会尝试恢复基线并停止后续操作；此前成功的组不会自动回滚。
 
-`models sync` 通过 magpie CLI 逐项读取当前路由候选与可直选模型的上下文、最大输出、视觉、推理档位、每百万 tokens 报价、缓存价和输入长度阶梯，结果只保存在 SQLite 的 `model_catalog` 表；`magpie-router models` 查看，`--json` 显示全部字段与来源。订阅路径的展示价只是参考价，未知价格不按零处理；单项刷新失败会保留旧值并标 `stale`。模型档案不是账单，现金成本判断见 `config/cost-model.md`。
+`models sync` 通过 magpie CLI 逐项读取当前路由候选与可直选模型的上下文、最大输出、视觉、推理档位、每百万 tokens 报价、缓存价和输入长度阶梯，结果写入两张 SQLite 表：`models` 记录模型本体的规格，`provider_offers` 通过 `model_id` 关联模型，记录每个供应商路径的价格、规格差异和同步状态；`magpie-router models` 按模型分组查看，`--json` 显示全部字段与来源。订阅路径的展示价只是参考价，未知价格不按零处理；单项刷新失败、模型清单截断或供应商目录不完整时保留旧值并标 `stale`，只有能证明清单完整时才删除缺席路径。模型档案不是账单，现金成本判断见 `config/cost-model.md`。
 
 四层路由结构和当前策略见 `config/routing-overview.md`。`context` 是客户端可见容量，不保证每个候选都能处理该长度。策略不代表已部署状态，实际配置始终以 magpie 为准。
 

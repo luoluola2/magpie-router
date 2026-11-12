@@ -1,4 +1,4 @@
-"""本地 SQLite 配置镜像。只保存路由配置，不保存凭据或用量。"""
+"""本地 SQLite 配置镜像。只保存路由配置与模型观测，不保存凭据或用量。"""
 
 from __future__ import annotations
 
@@ -64,13 +64,28 @@ CREATE TABLE IF NOT EXISTS apply_log (
     ok INTEGER NOT NULL,
     error TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS model_catalog (
+CREATE TABLE IF NOT EXISTS models (
     model_id TEXT PRIMARY KEY,
+    context TEXT NOT NULL,
+    max_output TEXT NOT NULL,
+    vision TEXT NOT NULL,
+    reasoning TEXT NOT NULL,
+    spec_sources_json TEXT NOT NULL DEFAULT '{}',
+    fetched_at TEXT
+);
+CREATE TABLE IF NOT EXISTS provider_offers (
+    offer_id TEXT PRIMARY KEY,
+    provider TEXT NOT NULL,
+    model_id TEXT NOT NULL REFERENCES models(model_id),
     context TEXT,
     max_output TEXT,
     vision TEXT,
     reasoning TEXT,
     spec_sources_json TEXT NOT NULL DEFAULT '{}',
+    context_override TEXT,
+    max_output_override TEXT,
+    vision_override TEXT,
+    reasoning_override TEXT,
     input_price TEXT,
     output_price TEXT,
     cache_read_price TEXT,
@@ -87,6 +102,7 @@ CREATE TABLE IF NOT EXISTS model_catalog (
     status TEXT NOT NULL CHECK (status IN ('current', 'stale')),
     error_code TEXT NOT NULL DEFAULT ''
 );
+CREATE INDEX IF NOT EXISTS provider_offers_by_model ON provider_offers(model_id);
 """
 
 
@@ -118,18 +134,32 @@ def initialize(path: Path | None = None) -> Path:
     target = path or database_path()
     with connect(target) as connection:
         connection.executescript(SCHEMA)
-        columns = {row["name"] for row in connection.execute("PRAGMA table_info(groups)")}
+        # 旧的单表档案由 models sync 重建，初始化时移除。
+        connection.execute("DROP TABLE IF EXISTS model_catalog")
+        columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(groups)")
+        }
         if "context" not in columns:
             connection.execute("ALTER TABLE groups ADD COLUMN context INTEGER")
         if "layer" not in columns:
-            connection.execute("ALTER TABLE groups ADD COLUMN layer TEXT NOT NULL DEFAULT 'unknown'")
+            connection.execute(
+                "ALTER TABLE groups ADD COLUMN layer TEXT NOT NULL DEFAULT 'unknown'"
+            )
         if "intent_sure" not in columns:
-            connection.execute("ALTER TABLE groups ADD COLUMN intent_sure TEXT NOT NULL DEFAULT ''")
-        rule_columns = {row["name"] for row in connection.execute("PRAGMA table_info(rules)")}
+            connection.execute(
+                "ALTER TABLE groups ADD COLUMN intent_sure TEXT NOT NULL DEFAULT ''"
+            )
+        rule_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(rules)")
+        }
         if "expressions_json" not in rule_columns:
-            connection.execute("ALTER TABLE rules ADD COLUMN expressions_json TEXT NOT NULL DEFAULT '[]'")
+            connection.execute(
+                "ALTER TABLE rules ADD COLUMN expressions_json TEXT NOT NULL DEFAULT '[]'"
+            )
         if "use_effort" not in rule_columns:
-            connection.execute("ALTER TABLE rules ADD COLUMN use_effort TEXT NOT NULL DEFAULT ''")
+            connection.execute(
+                "ALTER TABLE rules ADD COLUMN use_effort TEXT NOT NULL DEFAULT ''"
+            )
     return target
 
 
@@ -138,7 +168,9 @@ def catalog_completeness(providers_output: str) -> str:
     import re
 
     found = False
-    for exposed, total in re.findall(r"(\d+)\s+exposed of\s+(\d+)", providers_output):
+    for exposed, total in re.findall(
+        r"(\d+)\s+(?:exposed\s+)?of\s+(\d+)", providers_output
+    ):
         found = True
         if int(exposed) < int(total):
             return "partial"
@@ -147,7 +179,9 @@ def catalog_completeness(providers_output: str) -> str:
     return "complete"
 
 
-def _replace_current(connection: sqlite3.Connection, groups: list[RouteGroup], layers: dict[str, str]) -> None:
+def _replace_current(
+    connection: sqlite3.Connection, groups: list[RouteGroup], layers: dict[str, str]
+) -> None:
     """用最新观测替换配置；仅按已知 ID 关联层级，未知组保留 unknown。"""
     connection.execute("DELETE FROM rules")
     connection.execute("DELETE FROM members")
@@ -156,7 +190,16 @@ def _replace_current(connection: sqlite3.Connection, groups: list[RouteGroup], l
         reference = f"group/{group.id}"
         connection.execute(
             "INSERT INTO groups (group_id, name, layer, routing, stays, classifier, context, intent_sure) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (reference, group.name, layers.get(reference, "unknown"), group.routing, group.stays, group.classifier, group.context, group.intent_sure),
+            (
+                reference,
+                group.name,
+                layers.get(reference, "unknown"),
+                group.routing,
+                group.stays,
+                group.classifier,
+                group.context,
+                group.intent_sure,
+            ),
         )
         for position, member in enumerate(group.members, start=1):
             connection.execute(
@@ -167,9 +210,12 @@ def _replace_current(connection: sqlite3.Connection, groups: list[RouteGroup], l
             connection.execute(
                 "INSERT INTO rules (group_id, position, target, conditions_json, expressions_json, use_effort) VALUES (?, ?, ?, ?, ?, ?)",
                 (
-                    reference, position, rule.target,
+                    reference,
+                    position,
+                    rule.target,
                     json.dumps(dict(rule.conditions), ensure_ascii=False),
-                    json.dumps(list(rule.expressions), ensure_ascii=False), rule.use_effort,
+                    json.dumps(list(rule.expressions), ensure_ascii=False),
+                    rule.use_effort,
                 ),
             )
 
@@ -186,19 +232,27 @@ def sync_observation(path: Path | None = None, spec_path: Path | None = None) ->
     references = group_references(groups_output)
     if not references:
         raise MagpieError("未找到路由组，或组清单格式无法识别。")
-    details = {reference: checked_magpie(["group", reference[6:]]) for reference in references}
+    details = {
+        reference: checked_magpie(["group", reference[6:]]) for reference in references
+    }
     parsed = [parse_group(reference, details[reference]) for reference in references]
     if any(group.context is not None for group in desired.groups):
         windows = context_windows()
         missing = set(references) - windows.keys()
         if missing:
             raise MagpieError(f"模型元数据缺少组上下文：{', '.join(sorted(missing))}")
-        parsed = [replace(group, context=windows[f"group/{group.id}"]) for group in parsed]
+        parsed = [
+            replace(group, context=windows[f"group/{group.id}"]) for group in parsed
+        ]
     completeness = catalog_completeness(providers)
     raw = "\n".join([providers, groups_output, *details.values()])
     now = datetime.now(timezone.utc).isoformat()
     with connect(target) as connection:
-        _replace_current(connection, parsed, {group.id: group.layer for group in desired.groups if group.layer})
+        _replace_current(
+            connection,
+            parsed,
+            {group.id: group.layer for group in desired.groups if group.layer},
+        )
         connection.execute(
             "INSERT INTO observations (taken_at, raw_text, completeness) VALUES (?, ?, ?)",
             (now, raw, completeness),
@@ -210,7 +264,9 @@ def sync_observation(path: Path | None = None, spec_path: Path | None = None) ->
     return completeness
 
 
-def record_apply(path: Path, group_id: str, before: dict, after: dict, ok: bool, error: str) -> None:
+def record_apply(
+    path: Path, group_id: str, before: dict, after: dict, ok: bool, error: str
+) -> None:
     """追加一条应用或回滚结果，保留前后 JSON。"""
     with connect(initialize(path)) as connection:
         connection.execute(
@@ -232,7 +288,8 @@ def begin_apply(path: Path | None, group_id: str, before: dict, target: dict) ->
         cursor = connection.execute(
             "INSERT INTO apply_log (taken_at, group_id, before_json, after_json, ok, error) VALUES (?, ?, ?, ?, 0, ?)",
             (
-                datetime.now(timezone.utc).isoformat(), group_id,
+                datetime.now(timezone.utc).isoformat(),
+                group_id,
                 json.dumps(before, ensure_ascii=False),
                 json.dumps({"target": target}, ensure_ascii=False),
                 "in_progress",
@@ -243,7 +300,9 @@ def begin_apply(path: Path | None, group_id: str, before: dict, target: dict) ->
         return cursor.lastrowid
 
 
-def finish_apply(path: Path | None, run_id: int, after: dict, ok: bool, error: str = "") -> None:
+def finish_apply(
+    path: Path | None, run_id: int, after: dict, ok: bool, error: str = ""
+) -> None:
     """写入回读结果或失败恢复结果，保留原有 before_json。"""
     with connect(path) as connection:
         connection.execute(
@@ -255,7 +314,9 @@ def finish_apply(path: Path | None, run_id: int, after: dict, ok: bool, error: s
 def latest_completeness(path: Path | None = None) -> str:
     """返回最近一次观测的完整性。"""
     with connect(path or database_path()) as connection:
-        row = connection.execute("SELECT completeness FROM observations ORDER BY id DESC LIMIT 1").fetchone()
+        row = connection.execute(
+            "SELECT completeness FROM observations ORDER BY id DESC LIMIT 1"
+        ).fetchone()
     if row is None:
         raise MagpieError("还没有配置观测。")
     return row["completeness"]

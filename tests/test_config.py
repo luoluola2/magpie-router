@@ -182,6 +182,9 @@ class StoreTests(unittest.TestCase):
     def test_catalog_partial_and_repeat_init(self, windows):
         """截断目录标记为 partial，重复初始化不破坏观测。"""
         self.assertEqual(catalog_completeness("1 exposed of 2 from example"), "partial")
+        self.assertEqual(catalog_completeness("2 of 17 models"), "partial")
+        self.assertEqual(catalog_completeness("2 of 2 models"), "complete")
+        self.assertEqual(catalog_completeness("1 exposed of 1 · 9 more"), "partial")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "router.db"
             initialize(path)
