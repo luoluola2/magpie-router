@@ -17,6 +17,19 @@
 
 参考：OpenCode Zen 官方文档 <https://opencode.ai/docs/zh-cn/zen>，2026-11-10 查阅。
 
+## 2026-11-16：低能力免费模型迁入应急池
+
+用户确认任务的最低能力要求是 DeepSeek V4.1 Flash `low`；低于该下限的免费小模型不再参与正常选路，统一集中到新建的 `pool-emergency`（公布 262,144，`order`/`turn`）：
+
+| 路径 | 观测到的上下文 | 位置 | 说明 |
+| --- | --- | --- | --- |
+| `opencode-zen-free/mimo-v2.6-flash-free` | 200,000 | `pool-emergency` 首位 | 无推理档位，低于能力下限 |
+| `openrouter/nvidia/nemotron-3.5-lightning:free` | 262,144 | `pool-emergency` | 低于能力下限 |
+| `openrouter/google/gemma-4-26b-a4b-it:free` | 未核实 | `pool-emergency` | 低于能力下限 |
+| `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` | 未核实 | `pool-emergency` 末位 | 低于能力下限 |
+
+同一轮移除：`our-free-model/*`（渠道返回 `Free usage limit reached`，已耗尽）、`openrouter/cohere/north-mini-code:free`（已下架）、`workbuddy/hy4free`（免费期结束）。`pool-fallback` 重建为不低于能力下限的达标恢复链（`opencode-zen-free/deepseek-v4.1-flash-free` → `opencode-go/longcat-2.5-free` → WorkBuddy → Trae CN → OpenCode Go → Codex Luna → Grok）。
+
 ## 定期维护
 
 1. 只读检查供应商目录和模型暴露状态，比较新增、下架及规格变化；目录不完整时标注 `partial`。
@@ -24,3 +37,4 @@
 3. 检查供应商条款、免费期限和数据使用约定；不得把未知价格认定为免费，也不自动将新增模型接入路由。
 4. 根据任务、质量证据、成本及窗口选择资源池；先保存实际配置，再逐组调整、回读并同步数据库与本记录。
 5. 免费候选保留故障恢复，不因此声称更高质量、独立额度或实际成功率。
+6. 低于能力下限的免费模型只能进入 `pool-emergency`；前序候选全部失败时它才会被自动使用。

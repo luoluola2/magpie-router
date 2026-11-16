@@ -19,15 +19,41 @@ from .paths import config_dir
 
 SPEC_VERSION = "v4"
 EFFORTS = {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
-RETIRED_GROUPS = frozenset({
-    "group/work", "group/light", "group/architect", "group/implement",
-    "group/review", "group/tests", "group/vision", "group/compact",
-    "group/long", "group/classify", "group/sota", "group/fallback",
-    "group/task-light", "group/task-long", "group/task-classify",
-    "group/pool-long", "group/pool-build-long", "group/pool-build-credit",
-    "group/pool-classify", "group/pool-free", "group/pool-economy",
-    "group/pool-build-reserve",
-})
+RETIRED_GROUPS = frozenset(
+    {
+        "group/work",
+        "group/light",
+        "group/architect",
+        "group/implement",
+        "group/review",
+        "group/tests",
+        "group/vision",
+        "group/compact",
+        "group/long",
+        "group/classify",
+        "group/sota",
+        "group/fallback",
+        "group/task-light",
+        "group/task-long",
+        "group/task-classify",
+        "group/pool-long",
+        "group/pool-build-long",
+        "group/pool-build-credit",
+        "group/pool-classify",
+        "group/pool-free",
+        "group/pool-economy",
+        "group/pool-build-reserve",
+    }
+)
+
+# OpenCode Go 的额度按模型分别计算；只有已核实规格与价格的路径可进入自动池。
+OPENCODE_GO_POOL_MODELS = frozenset(
+    {
+        "deepseek-v4.1-flash",
+        "gemini-4-argon",
+        "longcat-2.5-free",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -81,11 +107,17 @@ def load_spec(path: Path | None = None) -> DesiredSpec:
         raw = json.loads(spec_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise MagpieError(f"无法读取路由规范：{error}") from error
-    if not isinstance(raw, dict) or set(raw) != {"version", "groups"} or raw.get("version") != SPEC_VERSION:
+    if (
+        not isinstance(raw, dict)
+        or set(raw) != {"version", "groups"}
+        or raw.get("version") != SPEC_VERSION
+    ):
         raise MagpieError("路由规范须为 v4。")
     if not isinstance(raw["groups"], list) or not raw["groups"]:
         raise MagpieError("规范缺少 groups。")
-    spec = DesiredSpec(raw["version"], tuple(_desired_group(item) for item in raw["groups"]))
+    spec = DesiredSpec(
+        raw["version"], tuple(_desired_group(item) for item in raw["groups"])
+    )
     validate_spec(spec)
     return spec
 
@@ -93,8 +125,16 @@ def load_spec(path: Path | None = None) -> DesiredSpec:
 def _desired_group(raw: dict) -> DesiredGroup:
     """校验组字段、成员和规则，组合条件均为 AND。"""
     if not isinstance(raw, dict) or set(raw) - {
-        "id", "name", "routing", "stays", "members", "rules", "classifier",
-        "context", "layer", "intent-sure",
+        "id",
+        "name",
+        "routing",
+        "stays",
+        "members",
+        "rules",
+        "classifier",
+        "context",
+        "layer",
+        "intent-sure",
     }:
         raise MagpieError("路由组结构或字段不受支持。")
     reference = _reference(raw.get("id"))
@@ -106,7 +146,15 @@ def _desired_group(raw: dict) -> DesiredGroup:
     members = tuple(_reference(member) for member in members)
     if len(members) != len(set(members)):
         raise MagpieError(f"{reference} 的成员重复。")
-    if raw.get("routing") not in {"order", "smart", "usage", "pace", "rotate", "weight", "drain"}:
+    if raw.get("routing") not in {
+        "order",
+        "smart",
+        "usage",
+        "pace",
+        "rotate",
+        "weight",
+        "drain",
+    }:
         raise MagpieError(f"{reference} 的 routing 不受支持。")
     if raw.get("stays") not in {"auto", "session", "turn", "off", "strict"}:
         raise MagpieError(f"{reference} 的 stays 不受支持。")
@@ -116,7 +164,12 @@ def _desired_group(raw: dict) -> DesiredGroup:
     rules = []
     for item in raw_rules:
         allowed = {"use", "when", "expressions", "use-effort"}
-        if not isinstance(item, dict) or not {"use", "when"} <= set(item) or set(item) - allowed or not isinstance(item["use"], str):
+        if (
+            not isinstance(item, dict)
+            or not {"use", "when"} <= set(item)
+            or set(item) - allowed
+            or not isinstance(item["use"], str)
+        ):
             raise MagpieError(f"{reference} 的规则无效。")
         targets = tuple(_reference(target.strip()) for target in item["use"].split(","))
         if len(targets) != len(set(targets)):
@@ -208,24 +261,40 @@ def _validate_v4(spec: DesiredSpec) -> None:
     """校验 v4 业务分层、原生分类器和强化链的边界。"""
     groups = {group.id: group for group in spec.groups}
     required = {
-        "group/entry-work": "entry", "group/task-implement-strong": "task",
-        "group/task-sota": "task", "group/pool-build-strong": "pool",
-        "group/pool-fallback": "pool", "group/pool-sota": "pool",
+        "group/entry-work": "entry",
+        "group/task-implement-strong": "task",
+        "group/task-sota": "task",
+        "group/pool-build-strong": "pool",
+        "group/pool-fallback": "pool",
+        "group/pool-sota": "pool",
     }
     if len(groups) != len(spec.groups):
         raise MagpieError("组 id 重复。")
-    if any(ref not in groups or groups[ref].layer != layer for ref, layer in required.items()):
+    if any(
+        ref not in groups or groups[ref].layer != layer
+        for ref, layer in required.items()
+    ):
         raise MagpieError("v4 缺少必需的入口、强化链或兜底池。")
-    if [group.id for group in spec.groups if group.layer == "entry"] != ["group/entry-work"]:
+    if [group.id for group in spec.groups if group.layer == "entry"] != [
+        "group/entry-work"
+    ]:
         raise MagpieError("Work 必须是唯一总入口。")
     names = set()
     used_pools = set()
     for group in spec.groups:
-        prefixes = {"entry": ("group/entry-", "入口 · "), "task": ("group/task-", "任务 · "), "pool": ("group/pool-", "资源池 · ")}
+        prefixes = {
+            "entry": ("group/entry-", "入口 · "),
+            "task": ("group/task-", "任务 · "),
+            "pool": ("group/pool-", "资源池 · "),
+        }
         if group.layer not in prefixes:
             raise MagpieError(f"{group.id} 的层级无效。")
         prefix, label = prefixes[group.layer]
-        if not group.id.startswith(prefix) or not group.name.startswith(label) or group.name in names:
+        if (
+            not group.id.startswith(prefix)
+            or not group.name.startswith(label)
+            or group.name in names
+        ):
             raise MagpieError(f"{group.id} 的名称或 ID 不符合 v4 命名规范。")
         names.add(group.name)
         if group.classifier and group.classifier != "typesafe/jev-latest":
@@ -240,10 +309,16 @@ def _validate_v4(spec: DesiredSpec) -> None:
                 if reference.startswith("group/"):
                     raise MagpieError(f"{group.id} 的资源池只能引用模型。")
                 provider, model = model_reference(reference).split("/", 1)
-                if group.id != "group/pool-sota" and (provider == "deepseek" or "astra" in model.lower() or "opus" in model.lower()):
+                if group.id != "group/pool-sota" and (
+                    provider == "deepseek"
+                    or "astra" in model.lower()
+                    or "opus" in model.lower()
+                ):
                     raise MagpieError(f"{group.id} 包含仅限手动调用的模型：{reference}")
-                if provider == "opencode-go" and model != "deepseek-v4.1-flash":
-                    raise MagpieError(f"{group.id} 包含非 Flash 的 OpenCode Go 模型：{reference}")
+                if provider == "opencode-go" and model not in OPENCODE_GO_POOL_MODELS:
+                    raise MagpieError(
+                        f"{group.id} 包含未列入 OpenCode Go 池白名单的模型：{reference}"
+                    )
             else:
                 expected = "task" if group.layer == "entry" else "pool"
                 if reference not in groups or groups[reference].layer != expected:
@@ -257,18 +332,23 @@ def _validate_v4(spec: DesiredSpec) -> None:
         if (
             group.layer == "task"
             and group.id not in {"group/task-sota", "group/task-implement-strong"}
-            and (group.members.count("group/pool-fallback") != 1 or group.members[-1] != "group/pool-fallback")
+            and (
+                group.members[-2:] != ("group/pool-fallback", "group/pool-emergency")
+                or group.members.count("group/pool-fallback") != 1
+            )
         ):
-            raise MagpieError(f"{group.id} 必须以唯一 Fallback 结尾。")
+            raise MagpieError(f"{group.id} 必须以 Fallback、应急池的顺序结尾。")
     pools = {group.id for group in spec.groups if group.layer == "pool"}
     if pools - used_pools:
-        raise MagpieError(f"资源池未被任务组引用：{', '.join(sorted(pools - used_pools))}")
+        raise MagpieError(
+            f"资源池未被任务组引用：{', '.join(sorted(pools - used_pools))}"
+        )
     if groups["group/task-sota"].members != ("group/pool-sota",):
         raise MagpieError("SOTA 必须仅引用手动资源池。")
     if groups["group/task-implement-strong"].members != ("group/pool-build-strong",):
         raise MagpieError("强化实现不能回退到普通池。")
-    if groups["group/pool-build-strong"].members != ("codex/gpt-6.1-sol:xhigh",):
-        raise MagpieError("强化池必须固定 Sol 的 xhigh 推理。")
+    if groups["group/pool-build-strong"].members[0] != "codex/gpt-6.1-sol:xhigh":
+        raise MagpieError("强化池必须以 Sol 的 xhigh 推理为首选。")
     work = groups["group/entry-work"]
     strong = "group/task-implement-strong"
     if strong not in work.members:
@@ -276,7 +356,10 @@ def _validate_v4(spec: DesiredSpec) -> None:
     strong_rules = [rule for rule in work.rules if strong in rule.targets]
     if not strong_rules:
         raise MagpieError("Work 必须有命中强化实现的规则。")
-    if any(rule.targets[0] != strong or "group/task-implement" not in rule.targets[1:] for rule in strong_rules):
+    if any(
+        rule.targets[0] != strong or "group/task-implement" not in rule.targets[1:]
+        for rule in strong_rules
+    ):
         raise MagpieError("强化规则必须以强化入口为首选，并显式回退普通实现。")
     application_order(spec)
 
@@ -291,7 +374,17 @@ def check_exposed_models(spec: DesiredSpec) -> None:
     }
     for provider in sorted({ref.split("/", 1)[0] for ref in references}):
         output = checked_magpie(["provider", provider])
-        exposed = set(re.findall(r"^  \s+(" + re.escape(provider) + r"/\S+)(?:\s{2,}|$)", output, re.MULTILINE))
-        missing = sorted(ref for ref in references if ref.startswith(provider + "/") and ref not in exposed)
+        exposed = set(
+            re.findall(
+                r"^  \s+(" + re.escape(provider) + r"/\S+)(?:\s{2,}|$)",
+                output,
+                re.MULTILINE,
+            )
+        )
+        missing = sorted(
+            ref
+            for ref in references
+            if ref.startswith(provider + "/") and ref not in exposed
+        )
         if missing:
             raise MagpieError(f"无法确认模型已暴露，拒绝写入：{', '.join(missing)}")

@@ -1,36 +1,37 @@
 {
   "version": "v4",
   "groups": [
-    {"id":"group/pool-general","layer":"pool","name":"资源池 · 通用处理","routing":"order","stays":"turn","context":1048576,"members":["workbuddy/hy4free","opencode-zen-free/mimo-v2.6-flash-free","our-free-model/mimo-v2.6-flash-free","codex/gpt-6-luna:low"]},
-    {"id":"group/pool-reason","layer":"pool","name":"资源池 · 推理分析","routing":"smart","stays":"auto","context":500000,"members":["codex/gpt-6.1-sol","grok/grok-4.7@500k"]},
-    {"id":"group/pool-build","layer":"pool","name":"资源池 · 实现","routing":"smart","stays":"auto","context":1000000,"members":["codex/gpt-6.1-terra","workbuddy/deepseek-v4.1-flash:max","opencode-go/deepseek-v4.1-flash:max"]},
-    {"id":"group/pool-build-strong","layer":"pool","name":"资源池 · 强化实现","routing":"order","stays":"auto","context":500000,"members":["codex/gpt-6.1-sol:xhigh"]},
-    {"id":"group/pool-tests","layer":"pool","name":"资源池 · 常规测试","routing":"order","stays":"turn","context":1000000,"members":["opencode-go/deepseek-v4.1-flash:low"]},
-    {"id":"group/pool-compact","layer":"pool","name":"资源池 · 摘要整理","routing":"order","stays":"turn","context":1000000,"members":["workbuddy/deepseek-v4.1-flash:low","opencode-go/deepseek-v4.1-flash:low"]},
-    {"id":"group/pool-vision","layer":"pool","name":"资源池 · 视觉理解","routing":"order","stays":"auto","context":1048576,"members":["codex/gpt-6.1-terra","opencode-zen-free/mimo-v2.6-flash-free","our-free-model/mimo-v2.6-flash-free"]},
-    {"id":"group/pool-fallback","layer":"pool","name":"资源池 · 故障恢复","routing":"order","stays":"turn","context":1048576,"members":["workbuddy/hy4free","openrouter/nvidia/nemotron-3-ultra-550b-a55b:free","openrouter/google/gemma-4-26b-a4b-it:free","openrouter/cohere/north-mini-code:free","openrouter/nvidia/nemotron-3.5-lightning:free","opencode-zen-free/mimo-v2.6-flash-free","opencode-zen-free/deepseek-v4.1-flash-free","our-free-model/mimo-v2.6-flash-free","our-free-model/deepseek-v4.1-flash-free","codex/gpt-6-luna","grok/grok-4.7@500k","workbuddy/deepseek-v4.1-flash:low","opencode-go/deepseek-v4.1-flash:low"]},
-    {"id":"group/pool-sota","layer":"pool","name":"资源池 · SOTA","routing":"order","stays":"turn","context":1000000,"members":["codex/gpt-6-astra","app-yylx-io-10275/claude-opus-5-5"]},
-    {"id":"group/task-general","layer":"task","name":"任务 · 通用问答","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-general","group/pool-reason","group/pool-fallback"],"rules":[
+    {"id":"group/pool-general","layer":"pool","name":"资源池 · 通用处理","routing":"smart","stays":"turn","context":1048576,"members":["workbuddy/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","opencode-go/deepseek-v4.1-flash:low","codex/gpt-6-luna:low"]},
+    {"id":"group/pool-reason","layer":"pool","name":"资源池 · 推理分析","routing":"smart","stays":"auto","context":500000,"members":["codex/gpt-6.1-sol","opencode-go/gemini-4-argon","grok/grok-4.7@500k"]},
+    {"id":"group/pool-build","layer":"pool","name":"资源池 · 实现","routing":"smart","stays":"auto","context":1000000,"members":["codex/gpt-6.1-terra","trae-cn/deepseek-v4.1-flash-max","workbuddy/deepseek-v4.1-flash:max","opencode-go/deepseek-v4.1-flash:max"]},
+    {"id":"group/pool-build-strong","layer":"pool","name":"资源池 · 强化实现","routing":"order","stays":"auto","context":500000,"members":["codex/gpt-6.1-sol:xhigh","opencode-go/gemini-4-argon:high"]},
+    {"id":"group/pool-tests","layer":"pool","name":"资源池 · 常规测试","routing":"smart","stays":"turn","context":1000000,"members":["opencode-go/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","workbuddy/deepseek-v4.1-flash:low"]},
+    {"id":"group/pool-compact","layer":"pool","name":"资源池 · 摘要整理","routing":"smart","stays":"turn","context":1000000,"members":["workbuddy/deepseek-v4.1-flash:low","opencode-go/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low"]},
+    {"id":"group/pool-vision","layer":"pool","name":"资源池 · 视觉理解","routing":"smart","stays":"auto","context":1048576,"members":["codex/gpt-6.1-terra","trae-cn/deepseek-v4.1-flash-max","workbuddy/deepseek-v4.1-flash"]},
+    {"id":"group/pool-fallback","layer":"pool","name":"资源池 · 故障恢复","routing":"order","stays":"turn","context":1000000,"members":["opencode-zen-free/deepseek-v4.1-flash-free","opencode-go/longcat-2.5-free","workbuddy/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","opencode-go/deepseek-v4.1-flash:low","codex/gpt-6-luna","grok/grok-4.7@500k"]},
+    {"id":"group/pool-emergency","layer":"pool","name":"资源池 · 应急兜底","routing":"order","stays":"turn","context":262144,"members":["opencode-zen-free/mimo-v2.6-flash-free","openrouter/nvidia/nemotron-3.5-lightning:free","openrouter/google/gemma-4-26b-a4b-it:free","openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"]},
+    {"id":"group/pool-sota","layer":"pool","name":"资源池 · SOTA","routing":"order","stays":"turn","context":1000000,"members":["codex/gpt-6-astra"]},
+    {"id":"group/task-general","layer":"task","name":"任务 · 通用问答","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-general","group/pool-reason","group/pool-fallback","group/pool-emergency"],"rules":[
       {"use":"group/pool-reason,group/pool-general","when":{},"expressions":["message contains 深入推导"]},
       {"use":"group/pool-reason","when":{"intent":"技术原理推导、多因素比较、原因分析或复杂代码解释，不包括简单事实问答、寒暄与翻译润色"}}
     ]},
-    {"id":"group/task-architect","layer":"task","name":"任务 · 架构设计","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-reason","group/pool-build","group/pool-fallback"],"rules":[
+    {"id":"group/task-architect","layer":"task","name":"任务 · 架构设计","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-reason","group/pool-build","group/pool-fallback","group/pool-emergency"],"rules":[
       {"use":"group/pool-build,group/pool-reason","when":{},"expressions":["message contains 落地示例"]},
       {"use":"group/pool-build","when":{"intent":"主要需要示例实现、代码级可行性验证或具体落地步骤，且不要求直接修改"}}
     ]},
-    {"id":"group/task-implement","layer":"task","name":"任务 · 实现","routing":"order","stays":"turn","context":1000000,"members":["group/pool-build","group/pool-fallback"]},
+    {"id":"group/task-implement","layer":"task","name":"任务 · 实现","routing":"order","stays":"turn","context":1000000,"members":["group/pool-build","group/pool-fallback","group/pool-emergency"]},
     {"id":"group/task-implement-strong","layer":"task","name":"任务 · 强化实现","routing":"order","stays":"turn","context":500000,"members":["group/pool-build-strong"]},
-    {"id":"group/task-review","layer":"task","name":"任务 · 评审","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-reason","group/pool-build","group/pool-fallback"],"rules":[
+    {"id":"group/task-review","layer":"task","name":"任务 · 评审","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-reason","group/pool-build","group/pool-fallback","group/pool-emergency"],"rules":[
       {"use":"group/pool-build,group/pool-reason","when":{},"expressions":["message contains 调用链"]},
       {"use":"group/pool-build","when":{"intent":"检查实际代码行为、调用链或边界实现，而非主要评审方案取舍或跨模块设计"}}
     ]},
-    {"id":"group/task-tests","layer":"task","name":"任务 · 测试","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-tests","group/pool-build","group/pool-fallback"],"rules":[
+    {"id":"group/task-tests","layer":"task","name":"任务 · 测试","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-tests","group/pool-build","group/pool-fallback","group/pool-emergency"],"rules":[
       {"use":"group/pool-build,group/pool-tests","when":{},"expressions":["message contains 集成测试"]},
       {"use":"group/pool-build","when":{"intent":"编写或修复集成测试、端到端测试或跨组件测试配置，而非常规单元测试"}}
     ]},
-    {"id":"group/task-vision","layer":"task","name":"任务 · 视觉理解","routing":"order","stays":"turn","context":1000000,"members":["group/pool-vision","group/pool-fallback"]},
-    {"id":"group/task-compact","layer":"task","name":"任务 · 摘要整理","routing":"order","stays":"turn","context":1000000,"members":["group/pool-compact","group/pool-fallback"]},
-    {"id":"group/task-sota","layer":"task","name":"任务 · SOTA","routing":"order","stays":"turn","context":1000000,"members":["group/pool-sota"]},
+    {"id":"group/task-vision","layer":"task","name":"任务 · 视觉理解","routing":"order","stays":"turn","context":1000000,"members":["group/pool-vision","group/pool-fallback","group/pool-emergency"]},
+    {"id":"group/task-compact","layer":"task","name":"任务 · 摘要整理","routing":"order","stays":"turn","context":1000000,"members":["group/pool-compact","group/pool-fallback","group/pool-emergency"]},
+    {"id":"group/task-sota","layer":"task","name":"任务 · SOTA","routing":"order","stays":"turn","context":272000,"members":["group/pool-sota"]},
     {"id":"group/entry-work","layer":"entry","name":"入口 · 总调度","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.5","members":["group/task-general","group/task-implement","group/task-implement-strong","group/task-architect","group/task-review","group/task-tests","group/task-vision","group/task-compact"],"rules":[
       {"use":"group/task-compact,group/task-general","when":{"compact":true}},
       {"use":"group/task-implement-strong,group/task-implement","when":{},"expressions":["message contains 强化实现"]},

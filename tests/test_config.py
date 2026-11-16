@@ -63,7 +63,15 @@ NEW_DETAIL = """  Probe  group/probe
 
 def route_group(group_id, members, stays="session", classifier=""):
     """构造比较用的实时路由组。"""
-    return RouteGroup(group_id, group_id, tuple(Member(member, True, "") for member in members), "order", stays, (), classifier)
+    return RouteGroup(
+        group_id,
+        group_id,
+        tuple(Member(member, True, "") for member in members),
+        "order",
+        stays,
+        (),
+        classifier,
+    )
 
 
 class PathTests(unittest.TestCase):
@@ -74,7 +82,9 @@ class PathTests(unittest.TestCase):
             try:
                 os.chdir(temporary)
                 self.assertTrue((config_dir() / "routing.json").is_file())
-                self.assertEqual(database_path(), original / "state" / "db" / "magpie-router.db")
+                self.assertEqual(
+                    database_path(), original / "state" / "db" / "magpie-router.db"
+                )
             finally:
                 os.chdir(original)
 
@@ -101,29 +111,52 @@ class SpecTests(unittest.TestCase):
         spec = load_spec()
         work = next(group for group in spec.groups if group.id == "group/entry-work")
         self.assertEqual(dict(work.rules[0].conditions), {"compact": "true"})
-        self.assertTrue(any("group/task-implement-strong" in rule.targets for rule in work.rules))
-        self.assertEqual(normalize_conditions({"images": True, "tokens": "500k"}), (
-            ("images", "true"), ("tokens", "500000")))
+        self.assertTrue(
+            any("group/task-implement-strong" in rule.targets for rule in work.rules)
+        )
+        self.assertEqual(
+            normalize_conditions({"images": True, "tokens": "500k"}),
+            (("images", "true"), ("tokens", "500000")),
+        )
 
     def test_validate_rejects_loop_missing_fallback_and_sota_reference(self):
         """v4 校验拒绝缺失成员、末位兜底和自动调用 SOTA。"""
         spec = load_spec()
-        altered = tuple(replace(group, members=("group/entry-work",)) if group.id == "group/task-general" else group for group in spec.groups)
+        altered = tuple(
+            replace(group, members=("group/entry-work",))
+            if group.id == "group/task-general"
+            else group
+            for group in spec.groups
+        )
         with self.assertRaises(MagpieError):
             validate_spec(DesiredSpec("v4", altered))
-        altered = tuple(replace(group, members=("group/pool-general",)) if group.id == "group/task-general" else group for group in spec.groups)
+        altered = tuple(
+            replace(group, members=("group/pool-general",))
+            if group.id == "group/task-general"
+            else group
+            for group in spec.groups
+        )
         with self.assertRaises(MagpieError):
             validate_spec(DesiredSpec("v4", altered))
-        altered = tuple(replace(group, members=("group/pool-sota", "group/pool-fallback")) if group.id == "group/task-general" else group for group in spec.groups)
+        altered = tuple(
+            replace(group, members=("group/pool-sota", "group/pool-fallback"))
+            if group.id == "group/task-general"
+            else group
+            for group in spec.groups
+        )
         with self.assertRaises(MagpieError):
             validate_spec(DesiredSpec("v4", altered))
+
     def test_parse_combined_multi_target_rule(self):
         """CLI 规则可完整回读 AND 条件和有序多目标。"""
         parsed = parse_group("group/architect", DETAIL)
-        self.assertEqual(parsed.rules[0], Rule(
-            "opencode-go/kimi-k3.1-pro,codex/gpt-6.1-sol",
-            (("images", "true"), ("tokens", "400000")),
-        ))
+        self.assertEqual(
+            parsed.rules[0],
+            Rule(
+                "opencode-go/kimi-k3.1-pro,codex/gpt-6.1-sol",
+                (("images", "true"), ("tokens", "400000")),
+            ),
+        )
         self.assertEqual(parsed.rules[1].conditions, (("effort", "xhigh"),))
         self.assertEqual(parsed.rules[2].conditions, (("intent", "评审"),))
         self.assertEqual(parsed.classifier, "group/classify")
@@ -147,15 +180,25 @@ class SpecTests(unittest.TestCase):
         self.assertEqual(parsed.classifier, "typesafe/jev-latest")
         self.assertEqual(parsed.rules[0].conditions, (("effort", "xhigh"),))
         self.assertEqual(parsed.rules[1].conditions, ())
-        self.assertEqual(parsed.rules[1].expressions, ("message contains 提交", "subagent"))
-        self.assertEqual(parsed.rules[1].targets, ("codex/gpt-6-luna:low", "workbuddy/hy4free"))
+        self.assertEqual(
+            parsed.rules[1].expressions, ("message contains 提交", "subagent")
+        )
+        self.assertEqual(
+            parsed.rules[1].targets, ("codex/gpt-6-luna:low", "workbuddy/hy4free")
+        )
         self.assertEqual(parsed.rules[2].use_effort, "low")
         self.assertEqual(parsed.rules[3].expressions, ("system contains foo",))
-        self.assertEqual(rule_arguments(parsed.rules[1]), [
-            "use=codex/gpt-6-luna:low,workbuddy/hy4free",
-            "when=message contains 提交", "when=subagent",
-        ])
-        self.assertIn("use-effort=low", rule_arguments(parsed.rules[2], parsed.classifier))
+        self.assertEqual(
+            rule_arguments(parsed.rules[1]),
+            [
+                "use=codex/gpt-6-luna:low,workbuddy/hy4free",
+                "when=message contains 提交",
+                "when=subagent",
+            ],
+        )
+        self.assertIn(
+            "use-effort=low", rule_arguments(parsed.rules[2], parsed.classifier)
+        )
         with self.assertRaises(MagpieError):
             normalize_expressions(["quota < 10"])
         with self.assertRaises(MagpieError):
@@ -164,15 +207,25 @@ class SpecTests(unittest.TestCase):
     def test_rule_arguments_and_scenarios(self):
         """规则命令包含 effort 和意图分类器；离线覆盖关键分流场景。"""
         rule = Rule("a/a,b/b", normalize_conditions({"images": True, "tokens": "500k"}))
-        self.assertEqual(rule_arguments(rule), ["use=a/a,b/b", "images", "tokens=500000"])
+        self.assertEqual(
+            rule_arguments(rule), ["use=a/a,b/b", "images", "tokens=500000"]
+        )
         intent = Rule("group/review", (("intent", "评审"),))
-        self.assertEqual(rule_arguments(intent, "group/classify"), [
-            "use=group/review", "intent=评审", "classifier=group/classify"])
+        self.assertEqual(
+            rule_arguments(intent, "group/classify"),
+            ["use=group/review", "intent=评审", "classifier=group/classify"],
+        )
         with self.assertRaises(MagpieError):
             rule_arguments(intent)
         spec = load_spec()
         work = next(group for group in spec.groups if group.id == "group/entry-work")
-        self.assertTrue(any("message contains 强化实现" in expression for rule in work.rules for expression in rule.expressions))
+        self.assertTrue(
+            any(
+                "message contains 强化实现" in expression
+                for rule in work.rules
+                for expression in rule.expressions
+            )
+        )
         self.assertFalse(any("tokens" in dict(rule.conditions) for rule in work.rules))
 
 
@@ -190,14 +243,27 @@ class StoreTests(unittest.TestCase):
             path = Path(directory) / "router.db"
             initialize(path)
             initialize(path)
-            with patch("magpie_router.store.checked_magpie", side_effect=self.commands("group/light")):
-                self.assertEqual(sync_observation(path, Path("config/routing.json")), "partial")
-            with patch("magpie_router.store.checked_magpie", side_effect=self.commands("group/implement")):
+            with patch(
+                "magpie_router.store.checked_magpie",
+                side_effect=self.commands("group/light"),
+            ):
+                self.assertEqual(
+                    sync_observation(path, Path("config/routing.json")), "partial"
+                )
+            with patch(
+                "magpie_router.store.checked_magpie",
+                side_effect=self.commands("group/implement"),
+            ):
                 sync_observation(path, Path("config/routing.json"))
             self.assertEqual(latest_completeness(path), "complete")
             connection = sqlite3.connect(path)
             try:
-                members = [row[0] for row in connection.execute("SELECT member_id FROM members ORDER BY position")]
+                members = [
+                    row[0]
+                    for row in connection.execute(
+                        "SELECT member_id FROM members ORDER BY position"
+                    )
+                ]
             finally:
                 connection.close()
             self.assertEqual(members, ["group/implement"])
@@ -248,14 +314,20 @@ class StoreTests(unittest.TestCase):
 
     def commands(self, member):
         """生成一次同步所需的 magpie 输出。"""
+
         def respond(arguments):
             if arguments == ["providers"]:
-                return "1 exposed of 2 from example" if member == "group/light" else "1 exposed of 1 from example"
+                return (
+                    "1 exposed of 2 from example"
+                    if member == "group/light"
+                    else "1 exposed of 1 from example"
+                )
             if arguments == ["groups"]:
                 return "  Work  group/work  order  \n"
             if arguments == ["group", "work"]:
                 return f"  Work  group/work\n  routing   order\n  stays     turn\n  models    1 {member}  child\n"
             raise AssertionError(arguments)
+
         return respond
 
 
@@ -320,7 +392,9 @@ class ApplyTests(unittest.TestCase):
     @patch("magpie_router.apply.finish_apply")
     @patch("magpie_router.apply.checked_magpie")
     @patch("magpie_router.apply.read_group")
-    def test_apply_success_records_both_states(self, read_group, checked, finish, begin):
+    def test_apply_success_records_both_states(
+        self, read_group, checked, finish, begin
+    ):
         """成功应用时记录前后 JSON，且不读取网关密钥。"""
         state = {"group": route_group("architect", ["a/a"])}
 
@@ -329,7 +403,10 @@ class ApplyTests(unittest.TestCase):
             return state["group"]
 
         def command(arguments):
-            self.assertNotIn("MAGPIE_GATEWAY_KEY", os.environ.get("MAGPIE_GATEWAY_KEY", "absent-marker"))
+            self.assertNotIn(
+                "MAGPIE_GATEWAY_KEY",
+                os.environ.get("MAGPIE_GATEWAY_KEY", "absent-marker"),
+            )
             state["group"] = route_group("architect", ["b/b"])
 
         read_group.side_effect = read
@@ -364,7 +441,9 @@ class ApplyTests(unittest.TestCase):
     @patch("magpie_router.apply.load_spec")
     @patch("magpie_router.apply.check_exposed_models")
     @patch("magpie_router.apply.read_all_groups", return_value=[])
-    def test_later_group_is_not_attempted_after_failure(self, read_all, check, load, apply, sync):
+    def test_later_group_is_not_attempted_after_failure(
+        self, read_all, check, load, apply, sync
+    ):
         """一个组失败后停止后续组，整轮同步错误也会报告。"""
         spec = load_spec()
         load.return_value = spec
@@ -377,9 +456,18 @@ class ApplyTests(unittest.TestCase):
             return "applied"
 
         apply.side_effect = fail
-        with patch("magpie_router.apply.snapshot_dir", return_value=Path(self.directory.name)), self.assertRaises(MagpieError):
+        with (
+            patch(
+                "magpie_router.apply.snapshot_dir",
+                return_value=Path(self.directory.name),
+            ),
+            self.assertRaises(MagpieError),
+        ):
             apply_spec(self.db, Path("unused.json"))
-        self.assertEqual([call.args[0].id for call in apply.call_args_list], [ordered[0].id, failing_id])
+        self.assertEqual(
+            [call.args[0].id for call in apply.call_args_list],
+            [ordered[0].id, failing_id],
+        )
 
     def test_sources_do_not_reference_gateway_credentials(self):
         """过渡实现不接入网关密钥。"""

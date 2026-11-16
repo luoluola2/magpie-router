@@ -20,6 +20,8 @@
 
 Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、评审、架构、纯测试、常规实现、视觉、摘要、通用问答、闲聊与图片。Jev 失败时意图不匹配，确定性条件与默认通用入口仍可用。
 
+除 `task-sota` 外，每个任务组的末位都是 `pool-emergency`；它只在前序达标候选全部失败后自动使用，是降质兜底而不是正常候选。
+
 **降级边界（2026-11-11 决定）：** 用户接受「自动强化 + 允许降级」，`task-implement-strong` 已加入 Work 成员。Magpie 的规则只提升首选项，命中后组内其他成员仍是候选；强化规则用 `use=task-implement-strong,task-implement` 显式声明次级候选，Sol:xhigh 失败时回退普通实现链，此后还可能继续回退其他任务组。因此不再要求「强化任务绝不降级」，也不宣称首选独占；取舍见 `docs/adr/0002-strong-routing-degradation-boundary.md`。
 
 **一二层规则（Magpie 0.1.3521 起）：**
@@ -35,15 +37,19 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 ## 资源池和成本
 
-成员顺序、推理强度、上下文与规则文本以 `routing.json` 为准。`pool-general` 面向日常通用任务；`pool-fallback` 面向跨任务故障恢复，两者少量复用模型但用途不同。免费候选的路径证据和复核步骤见 `free-models.md`。
+成员顺序、推理强度、上下文与规则文本以 `routing.json` 为准。资源池分三层：主力池（`pool-general`、`pool-reason`、`pool-build`、`pool-build-strong`、`pool-tests`、`pool-compact`、`pool-vision`）、达标恢复池（`pool-fallback`）与降质应急池（`pool-emergency`）。主力与恢复两层的每个候选都不低于 DeepSeek V4.1 Flash `low`（下称能力下限）；只有 `pool-emergency` 低于该下限。免费候选的路径证据和复核步骤见 `free-models.md`。
 
-`pool-build` 依次包含 Terra、WorkBuddy Flash:max 和 OpenCode Go Flash:max，按 smart 调度；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 仅包含 Sol:xhigh；强化入口失败时由 Work 规则回退普通实现。OpenCode Go 只使用 DeepSeek V4.1 Flash。`pool-sota` 手动使用 Astra 与鱼鱼 Opus，官方按量 DeepSeek 不进入自动路径。
+同等能力的候选优先用 `routing=smart`，由 Magpie 在成员之间按额度窗口选择：`pool-general`、`pool-reason`、`pool-build`、`pool-tests`、`pool-compact`、`pool-vision` 均为 smart。`pool-fallback`、`pool-emergency`、`pool-build-strong` 保留 `order`，因为顺序本身就是策略——先免费后订阅、固定降质顺序、强化实现先用 Sol:xhigh。
+
+`pool-build` 依次包含 Terra、Trae CN Flash:max、WorkBuddy Flash:max 与 OpenCode Go Flash:max；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 以 Sol:xhigh 为首选，Gemini 4 Argon:high 为次级；强化入口失败时由 Work 规则回退普通实现。OpenCode Go 只允许白名单路径（DeepSeek V4.1 Flash、Gemini 4 Argon、LongCat 2.5 Free），其余模型不进入自动池。`pool-sota` 手动使用 Astra；鱼鱼 Opus 与官方按量 DeepSeek 属按量计费，不进入自动路径。
+
+2026-11-16 移除：`workbuddy/hy4free`（免费期结束）、`our-free-model/*`（渠道耗尽）、`openrouter/cohere/north-mini-code:free`（已下架）与 `app-yylx-io-10275/claude-opus-5-5`（按量计费）。同时长期不使用「仅仅更快」的同类变体（如 xAI `*-build-fast`）和按量计费模型。
 
 固定订阅与按量成本分别评估。免费、赠费、未知价格及订阅窗口不合并为单一分数；实际成本依据见 `cost-model.md`、`providers.md`。
 
 ## 容量与验证边界
 
-普通任务和 Work 公布 1,000,000 tokens，强化入口公布 500,000；池的公布容量不代表每个候选均可处理该长度。用户报告 Magpie 会跳过上下文不足的模型，独立 Long 入口已移除。图片过滤、输出预留、自动路由质量和配额收益尚未独立验证。
+普通任务和 Work 公布 1,000,000 tokens，强化入口公布 500,000，`pool-emergency` 公布 262,144，`task-sota` 沿用 Astra 的 272,000；池的公布容量不代表每个候选均可处理该长度。用户报告 Magpie 会跳过上下文不足的模型，独立 Long 入口已移除。图片过滤、输出预留、自动路由质量和配额收益尚未独立验证。
 
 Jev 已在合成文本下返回预期分类，但 Work 的完整真实请求分流效果尚未验证；Jev 标称 32k 上下文，不因外围组公布容量而扩大。`docs/routing-blueprint.drawio` 是可编辑总蓝图，路由结构及部署状态变化时同步维护。
 
