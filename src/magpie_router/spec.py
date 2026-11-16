@@ -52,6 +52,7 @@ OPENCODE_GO_POOL_MODELS = frozenset(
         "deepseek-v4.1-flash",
         "gemini-4-argon",
         "longcat-2.5-free",
+        "qwen4-max",
     }
 )
 
