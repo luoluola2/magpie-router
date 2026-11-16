@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS models (
     model_id TEXT PRIMARY KEY,
     context TEXT NOT NULL,
     max_output TEXT NOT NULL,
+    context_tokens INTEGER,
+    max_output_tokens INTEGER,
     vision TEXT NOT NULL,
     reasoning TEXT NOT NULL,
     spec_sources_json TEXT NOT NULL DEFAULT '{}',
@@ -79,6 +81,8 @@ CREATE TABLE IF NOT EXISTS provider_offers (
     model_id TEXT NOT NULL REFERENCES models(model_id),
     context TEXT,
     max_output TEXT,
+    context_tokens INTEGER,
+    max_output_tokens INTEGER,
     vision TEXT,
     reasoning TEXT,
     spec_sources_json TEXT NOT NULL DEFAULT '{}',
@@ -172,6 +176,14 @@ def initialize(path: Path | None = None) -> Path:
             connection.execute(
                 "ALTER TABLE rules ADD COLUMN use_effort TEXT NOT NULL DEFAULT ''"
             )
+        # 容量列以 token 数存储，供阈值查询与排序；文本列仅用于展示。
+        for table in ("models", "provider_offers"):
+            existing = {
+                row["name"] for row in connection.execute(f"PRAGMA table_info({table})")
+            }
+            for column in ("context_tokens", "max_output_tokens"):
+                if column not in existing:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} INTEGER")
     return target
 
 

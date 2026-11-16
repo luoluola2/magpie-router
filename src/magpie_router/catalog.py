@@ -53,6 +53,10 @@ MODEL_ALIASES = {
     "our-free-model/mimo-v2.6-flash-free": "mimo-v2.6-flash",
     "workbuddy/deepseek-v4.1-flash": "deepseek-v4.1-flash",
     "workbuddy/hy4free": "hy4",
+    "workbuddy/hy4flash-free": "hy4flash",
+    "workbuddy/kimi-k3.1-pro": "kimi-k3.1-pro",
+    "opencode-go/qwen4-max": "qwen4-max",
+    "trae-cn/deepseek-v4.1-flash-max": "deepseek-v4.1-flash",
 }
 
 
@@ -324,9 +328,15 @@ def model_scope() -> ModelScope:
 
 def _size(value: str | None) -> int:
     """把 1M、500k 之类的容量换算成可比较的数字；未知记为 -1。"""
+    tokens = _tokens(value)
+    return -1 if tokens is None else tokens
+
+
+def _tokens(value: str | None) -> int | None:
+    """把容量文本换算为 token 数，未知值记 NULL，便于阈值查询与排序。"""
     match = _SIZE.fullmatch(value or "")
     if not match:
-        return -1
+        return None
     return int(
         float(match.group(1))
         * {"": 1, "k": 1000, "m": 1_000_000}[match.group(2).lower()]
@@ -421,14 +431,17 @@ def _save_offer(
     _ensure_model(connection, record.model_id)
     connection.execute(
         """INSERT INTO provider_offers (
-            offer_id, provider, model_id, context, max_output, vision, reasoning, spec_sources_json,
+            offer_id, provider, model_id, context, max_output, context_tokens, max_output_tokens,
+            vision, reasoning, spec_sources_json,
             input_price, output_price, cache_read_price, cache_write_price, cache_write_1h_price,
             price_tiers_json, price_known, price_source, billing_type, price_kind,
             fetched_at, last_attempt_at, catalog_completeness, status, error_code
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'current', '')
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'current', '')
         ON CONFLICT(offer_id) DO UPDATE SET
             provider=excluded.provider, model_id=excluded.model_id,
-            context=excluded.context, max_output=excluded.max_output, vision=excluded.vision,
+            context=excluded.context, max_output=excluded.max_output,
+            context_tokens=excluded.context_tokens, max_output_tokens=excluded.max_output_tokens,
+            vision=excluded.vision,
             reasoning=excluded.reasoning, spec_sources_json=excluded.spec_sources_json,
             input_price=excluded.input_price, output_price=excluded.output_price,
             cache_read_price=excluded.cache_read_price, cache_write_price=excluded.cache_write_price,
@@ -443,6 +456,8 @@ def _save_offer(
             record.model_id,
             record.context,
             record.max_output,
+            _tokens(record.context),
+            _tokens(record.max_output),
             record.vision,
             record.reasoning,
             json.dumps(record.spec_sources, ensure_ascii=False),
@@ -463,7 +478,7 @@ def _save_offer(
     )
 
 
-def _rebuild_models(connection: sqlite3.Connection, *, prune: bool) -> None:
+def _rebuild_models(connection: sqlite3.Connection) -> None:
     """按最完整规格重建模型表，并把供应商差异写成覆盖值。"""
     offers = connection.execute(
         "SELECT * FROM provider_offers ORDER BY offer_id"
@@ -475,32 +490,43 @@ def _rebuild_models(connection: sqlite3.Connection, *, prune: bool) -> None:
         current = best.get(offer["model_id"])
         if current is None or _spec_rank(offer) > _spec_rank(current):
             best[offer["model_id"]] = offer
-    if prune:
-        connection.execute(
-            "DELETE FROM models WHERE model_id NOT IN (SELECT DISTINCT model_id FROM provider_offers)"
-        )
+    # 没有任何报价的模型行只可能来自身份归并的残留，不保留。
+    connection.execute(
+        "DELETE FROM models WHERE model_id NOT IN (SELECT DISTINCT model_id FROM provider_offers)"
+    )
     for model_id in {offer["model_id"] for offer in offers}:
         chosen = best.get(model_id)
         if chosen is None:
             connection.execute(
                 """UPDATE models SET context='unknown', max_output='unknown',
+                    context_tokens=NULL, max_output_tokens=NULL,
                     vision='unknown', reasoning='unknown', spec_sources_json='{}',
                     fetched_at=NULL WHERE model_id=?""",
                 (model_id,),
             )
             continue
         connection.execute(
-            """UPDATE models SET context=?, max_output=?, vision=?, reasoning=?,
-                spec_sources_json=?, fetched_at=? WHERE model_id=?""",
+            """UPDATE models SET context=?, max_output=?, context_tokens=?, max_output_tokens=?,
+                vision=?, reasoning=?, spec_sources_json=?, fetched_at=? WHERE model_id=?""",
             (
                 chosen["context"],
                 chosen["max_output"],
+                _tokens(chosen["context"]),
+                _tokens(chosen["max_output"]),
                 chosen["vision"],
                 chosen["reasoning"],
                 chosen["spec_sources_json"],
                 chosen["fetched_at"],
                 model_id,
             ),
+        )
+    # 旧行或未重新同步的报价补齐数值列，保证阈值查询不漏行。
+    for offer in connection.execute(
+        "SELECT offer_id, context, max_output FROM provider_offers WHERE context_tokens IS NULL"
+    ).fetchall():
+        connection.execute(
+            "UPDATE provider_offers SET context_tokens=?, max_output_tokens=? WHERE offer_id=?",
+            (_tokens(offer["context"]), _tokens(offer["max_output"]), offer["offer_id"]),
         )
     for offer in offers:
         model = connection.execute(
@@ -590,7 +616,7 @@ def sync_models() -> tuple[int, int]:
             _mark_absent_stale(
                 connection, absent, attempted_at, completeness, incomplete_reason
             )
-        _rebuild_models(connection, prune=can_prune)
+        _rebuild_models(connection)
         stale = connection.execute(
             "SELECT COUNT(*) FROM provider_offers WHERE status='stale'"
         ).fetchone()[0]

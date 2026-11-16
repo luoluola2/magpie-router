@@ -157,6 +157,9 @@ class CatalogTests(unittest.TestCase):
                 ("1048576", "393216", "on"),
             )
             self.assertEqual(len(offers), 2)
+            self.assertEqual(models[0]["context_tokens"], 1048576)
+            self.assertEqual(models[0]["max_output_tokens"], 393216)
+            self.assertEqual(offers[RELAY]["context_tokens"], 1000000)
             self.assertEqual(offers[OFFICIAL]["context_override"], None)
             self.assertEqual(offers[RELAY]["context_override"], "1M")
             self.assertEqual(offers[RELAY]["vision_override"], "off")
@@ -165,6 +168,15 @@ class CatalogTests(unittest.TestCase):
             self.assertFalse(offers[RELAY]["price_known"])
             self.assertEqual(offers[RELAY]["price_kind"], "unknown")
             self.assertEqual(json.loads(offers[OFFICIAL]["price_tiers_json"]), [])
+
+    def test_new_offers_map_to_their_underlying_model(self):
+        """新增路径按模型本体归并，避免用 offer 路径冒充模型行。"""
+        self.assertEqual(model_id_for("opencode-go/qwen4-max"), "qwen4-max")
+        self.assertEqual(
+            model_id_for("trae-cn/deepseek-v4.1-flash-max"), "deepseek-v4.1-flash"
+        )
+        self.assertEqual(model_id_for("workbuddy/hy4flash-free"), "hy4flash")
+        self.assertEqual(model_id_for("workbuddy/kimi-k3.1-pro"), "kimi-k3.1-pro")
 
     def test_failed_refresh_preserves_previous_values(self):
         """失败只更新状态和时间；后续成功可恢复当前值。"""
