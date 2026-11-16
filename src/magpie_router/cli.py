@@ -9,6 +9,7 @@ import sys
 
 from .apply import apply_spec, sync_and_diff
 from .catalog import format_catalog, model_rows, offer_rows, sync_models
+from .scores import format_tiers, load_scores, sync_scores
 from .compare import audit
 from .magpie import MagpieError
 from .model import inspect
@@ -41,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     models.add_argument("--json", action="store_true", help="显示全部字段和来源")
     model_commands = models.add_subparsers(dest="model_command")
     model_commands.add_parser("sync", help="只读刷新模型本体与各供应商报价")
+    model_commands.add_parser("tiers", help="按能力证据换算相对基准的梯度")
+    model_commands.add_parser("scores", help="把 config/scores.json 写入 SQLite")
     return parser
 
 
@@ -78,7 +81,13 @@ def main(arguments: list[str] | None = None) -> int:
                 raise MagpieError("应用路由规范需要 --yes。")
             apply_spec()
         elif args.command == "models":
-            if args.model_command == "sync":
+            if args.model_command == "tiers":
+                baseline, scores = load_scores()
+                print(format_tiers(scores, baseline))
+            elif args.model_command == "scores":
+                baseline, count = sync_scores()
+                print(f"已写入 {count} 条能力证据；基准为 {baseline}。")
+            elif args.model_command == "sync":
                 fresh, stale = sync_models()
                 print(
                     f"已刷新 {fresh} 条供应商报价；{stale} 条未验证，保留上次值并标 stale。"

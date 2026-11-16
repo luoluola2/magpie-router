@@ -107,6 +107,15 @@ CREATE TABLE IF NOT EXISTS provider_offers (
     error_code TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS provider_offers_by_model ON provider_offers(model_id);
+CREATE TABLE IF NOT EXISTS model_scores (
+    model_id TEXT NOT NULL,
+    dimension TEXT NOT NULL,
+    ratio REAL NOT NULL,
+    evidence TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL,
+    measured_at TEXT NOT NULL,
+    PRIMARY KEY (model_id, dimension)
+);
 CREATE TABLE IF NOT EXISTS maintenance_runs (
     id INTEGER PRIMARY KEY,
     started_at TEXT NOT NULL,
@@ -176,6 +185,13 @@ def initialize(path: Path | None = None) -> Path:
             connection.execute(
                 "ALTER TABLE rules ADD COLUMN use_effort TEXT NOT NULL DEFAULT ''"
             )
+        # 能力证据表结构变更后旧列不再兼容，按当前定义重建。
+        score_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(model_scores)")
+        }
+        if score_columns and "ratio" not in score_columns:
+            connection.execute("DROP TABLE model_scores")
+            connection.executescript(SCHEMA)
         # 容量列以 token 数存储，供阈值查询与排序；文本列仅用于展示。
         for table in ("models", "provider_offers"):
             existing = {
@@ -183,7 +199,9 @@ def initialize(path: Path | None = None) -> Path:
             }
             for column in ("context_tokens", "max_output_tokens"):
                 if column not in existing:
-                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} INTEGER")
+                    connection.execute(
+                        f"ALTER TABLE {table} ADD COLUMN {column} INTEGER"
+                    )
     return target
 
 

@@ -526,7 +526,11 @@ def _rebuild_models(connection: sqlite3.Connection) -> None:
     ).fetchall():
         connection.execute(
             "UPDATE provider_offers SET context_tokens=?, max_output_tokens=? WHERE offer_id=?",
-            (_tokens(offer["context"]), _tokens(offer["max_output"]), offer["offer_id"]),
+            (
+                _tokens(offer["context"]),
+                _tokens(offer["max_output"]),
+                offer["offer_id"],
+            ),
         )
     for offer in offers:
         model = connection.execute(
