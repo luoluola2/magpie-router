@@ -30,6 +30,16 @@
 
 同一轮移除：`our-free-model/*`（渠道返回 `Free usage limit reached`，已耗尽）、`openrouter/cohere/north-mini-code:free`（已下架）、`workbuddy/hy4free`（免费期结束）。`pool-fallback` 重建为不低于能力下限的达标恢复链（`opencode-zen-free/deepseek-v4.1-flash-free` → `opencode-go/longcat-2.5-free` → WorkBuddy → Trae CN → OpenCode Go → Codex Luna → Grok）。
 
+## 2026-11-16：WorkBuddy Hy4 flash 免费路径
+
+`workbuddy/hy4flash-free` 是 hy4free 结束后新增的免费路径，实测规格：上下文 960k、输出上限 64k、支持图片、推理档位 `high`、显式 `$0/$0`。规格与 `pool-general` 现有 Flash:low 候选同级，因此放在该池首位作为日常免费候选；它不进入 `pool-fallback`，也不代表质量已验证。
+
+| 路径 | 上下文 | 输出 | 视觉 | 推理 | 价格 | 位置 |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| `workbuddy/hy4flash-free` | 960,000 | 64k | 支持 | `high` | `$0/$0` | `pool-general` 首位 |
+
+未验证：免费期限、速率限制、真实工具调用与代码质量。若实测明显弱于 Flash:low，应降到 `pool-general` 末尾或移入 `pool-emergency`。
+
 ## 定期维护
 
 1. 只读检查供应商目录和模型暴露状态，比较新增、下架及规格变化；目录不完整时标注 `partial`。

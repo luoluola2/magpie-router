@@ -1,7 +1,7 @@
 {
   "version": "v4",
   "groups": [
-    {"id":"group/pool-general","layer":"pool","name":"资源池 · 通用处理","routing":"smart","stays":"turn","context":1048576,"members":["workbuddy/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","opencode-go/deepseek-v4.1-flash:low","codex/gpt-6-luna:low"]},
+    {"id":"group/pool-general","layer":"pool","name":"资源池 · 通用处理","routing":"smart","stays":"turn","context":1048576,"members":["workbuddy/hy4flash-free","workbuddy/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","opencode-go/deepseek-v4.1-flash:low","codex/gpt-6-luna:low"]},
     {"id":"group/pool-reason","layer":"pool","name":"资源池 · 推理分析","routing":"smart","stays":"auto","context":500000,"members":["codex/gpt-6.1-sol","workbuddy/kimi-k3.1-pro:high","opencode-go/gemini-4-argon","opencode-go/qwen4-max","grok/grok-4.7@500k"]},
     {"id":"group/pool-build","layer":"pool","name":"资源池 · 实现","routing":"smart","stays":"auto","context":1000000,"members":["codex/gpt-6.1-terra","workbuddy/kimi-k3.1-pro:max","trae-cn/deepseek-v4.1-flash-max","workbuddy/deepseek-v4.1-flash:max","opencode-go/deepseek-v4.1-flash:max"]},
     {"id":"group/pool-build-strong","layer":"pool","name":"资源池 · 强化实现","routing":"order","stays":"auto","context":500000,"members":["codex/gpt-6.1-sol:xhigh","opencode-go/gemini-4-argon:high","opencode-go/qwen4-max"]},
