@@ -36,9 +36,11 @@
 
 | 路径 | 上下文 | 输出 | 视觉 | 推理 | 价格 | 位置 |
 | --- | ---: | ---: | --- | --- | --- | --- |
-| `workbuddy/hy4flash-free` | 960,000 | 64k | 支持 | `high` | `$0/$0` | `pool-general` 首位 |
+| `workbuddy/hy4flash-free` | 960,000 | 64k | 支持 | `high` | `$0/$0` | `pool-general` 首位；`pool-vision`、`pool-compact`、`pool-tests` 末位 |
 
 未验证：免费期限、速率限制、真实工具调用与代码质量。若实测明显弱于 Flash:low，应降到 `pool-general` 末尾或移入 `pool-emergency`。
+
+本路径已在四个池中复用（通用、视觉、摘要、测试），因此 WorkBuddy 免费通道一旦限流或到期，这几个池会同时失去该候选；恢复层与强化池不放它，以保留独立路径。
 
 ## 定期维护
 
