@@ -58,10 +58,26 @@
     {
       "model_id": "gpt-6-astra",
       "dimension": "coding",
-      "ratio": 1.15,
-      "evidence": "terminal-bench-4.0 58.2%",
-      "source": "kimi official comparison",
-      "measured_at": "2026-10-23"
+      "ratio": 1.36,
+      "evidence": "terminal-bench-4.0 0.577 vs deepseek-v4.1-flash 0.423 (same benchmark version)",
+      "source": "llm-stats MCP",
+      "measured_at": "2026-11-17"
+    },
+    {
+      "model_id": "gemini-4-argon",
+      "dimension": "coding",
+      "ratio": 1.36,
+      "evidence": "terminal-bench-4.0 0.574 vs deepseek-v4.1-flash 0.423",
+      "source": "llm-stats MCP",
+      "measured_at": "2026-11-17"
+    },
+    {
+      "model_id": "gpt-6.1-terra",
+      "dimension": "coding",
+      "ratio": 1.19,
+      "evidence": "terminal-bench-4.0 0.503 vs deepseek-v4.1-flash 0.423",
+      "source": "llm-stats MCP",
+      "measured_at": "2026-11-17"
     }
   ]
 }
