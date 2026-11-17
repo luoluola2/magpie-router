@@ -41,7 +41,9 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 同等能力的候选优先用 `routing=smart`，由 Magpie 在成员之间按额度窗口选择：`pool-general`、`pool-reason`、`pool-build`、`pool-tests`、`pool-compact`、`pool-vision` 均为 smart。`pool-fallback`、`pool-emergency`、`pool-build-strong` 保留 `order`，因为顺序本身就是策略——先免费后订阅、固定降质顺序、强化实现先用 Sol:xhigh。
 
-`pool-build` 依次包含 Terra、Kimi K3.1 Pro、Trae CN Flash:max、WorkBuddy Flash:max 与 OpenCode Go Flash:max；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 以 Sol:xhigh 为首选，Gemini 4 Argon:high 与 Qwen4 Max 为次级；强化入口失败时由 Work 规则回退普通实现。`pool-reason` 以 Sol 为首选，Kimi K3.1 Pro:high、Gemini 4 Argon、Qwen4 Max 与 Grok 4.7@500k 依次候选。OpenCode Go 只允许白名单路径（DeepSeek V4.1 Flash、Gemini 4 Argon、LongCat 2.5 Free、Qwen4 Max），其余模型不进入自动池。`pool-sota` 手动使用 Astra；鱼鱼 Opus 与官方按量 DeepSeek 属按量计费，不进入自动路径。
+`pool-build` 依次包含 Terra、Kimi K3.1 Pro、Trae CN Flash:max、WorkBuddy Flash:max 与 OpenCode Go Flash:max；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 以 Sol:xhigh 为首选，Gemini 4 Argon:high 与 Qwen4 Max 为次级；强化入口失败时由 Work 规则回退普通实现。`pool-reason` 以 Sol 为首选，Kimi K3.1 Pro:high、Gemini 4 Argon、Qwen4 Max 与 Grok 4.7@500k 依次候选。
+
+**前沿分段（2026-11-17，同榜 terminal-bench-4.0 与 deepswe-1.1）：** 池不按单榜排序。terminal-bench-4.0 上 Gemini 4 Argon（0.574）与 Astra（0.577）领先、Terra（0.503）次之、DeepSeek V4.1 Flash（0.423）最弱；deepswe-1.1 上顺序反转，DeepSeek（0.770）与 Gemini（0.779）打平且 DeepSeek 更便宜更快（输出 $1.2/1M、172 tok/s、TTFT 0.98s，对 Gemini 的 $10/1M、89 tok/s、TTFT 54.7s）。因此 `pool-build` 同时保留高能力段（Terra、Kimi）与低成本段（三条 DeepSeek 路径），不把后者压成一条；`pool-reason` 保留 Gemini 作为高能力段。读数见 `state/evidence/benchmark-2026-11-17T0543Z.md`。OpenCode Go 只允许白名单路径（DeepSeek V4.1 Flash、Gemini 4 Argon、LongCat 2.5 Free、Qwen4 Max），其余模型不进入自动池。`pool-sota` 手动使用 Astra；鱼鱼 Opus 与官方按量 DeepSeek 属按量计费，不进入自动路径。
 
 2026-11-16 移除：`workbuddy/hy4free`（免费期结束）、`our-free-model/*`（渠道耗尽）、`openrouter/cohere/north-mini-code:free`（已下架）与 `app-yylx-io-10275/claude-opus-5-5`（按量计费）。同时长期不使用「仅仅更快」的同类变体（如 xAI `*-build-fast`）和按量计费模型。
 
