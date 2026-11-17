@@ -43,9 +43,9 @@
       "model_id": "qwen4-max",
       "dimension": "coding",
       "ratio": 1.15,
-      "evidence": "deepswe-v1.1 75.7 (=kimi 75.5) but terminal-bench-4.0 48.5% vs kimi 65.7%",
-      "source": "qwen official comparison; vals.ai",
-      "measured_at": "2026-11-16"
+      "evidence": "terminal-bench-4.0 0.485 vs deepseek-v4.1-flash 0.423",
+      "source": "llm-stats MCP",
+      "measured_at": "2026-11-17"
     },
     {
       "model_id": "claude-opus-5-5",
