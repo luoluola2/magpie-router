@@ -23,10 +23,11 @@
 - 一次计划对应一份完整规范差异；仅本次已批准并出现在 `route diff` 中的组可以写入。应用前重新观测，基线漂移、无效成员和无法验证的结果均视为失败。
 - 供应商、账号、密钥、网关密钥及 Agent 默认模型需要独立明确授权，不随路由优化自动修改。
 - 单次额度或延迟读数只说明当时状态。长期策略应综合能力、成本、配额节奏、稳定性、上下文及任务类型。
+- **按帕累托前沿评估，不按单榜排序**：能力、成本、延迟、额度四轴互相冲突，不存在能把所有目标打满的单一排序。每个资源池应“覆盖前沿的哪一段”，而不是把单榜第一名抬进池；被支配的候选（另一候选全部不差且至少一轴更好）不应占正常池位，未被支配但更贵更慢的候选属于另一段，保留它。“前沿分段”发生变化时同步更新 `config/routing-overview.md`，否则复查时容易被重新压成单一序列。术语见 `GLOSSARY.md` 的 Pareto Front、Dominance、Front Section。
 - 长期维护只跟踪当前建档供应商和 `[MR]` 组中的模型路径；新候选先写入 `state/evidence/`，不自动进入规范。每次维护在 SQLite 追加一行摘要，不保存额度原文或凭据。
 - **路由、上下文或能力调整**：读取 `config/routing-overview.md` 中的当前基准、公布上下文与兜底边界，并对照 `config/routing.json` 和实时配置。
 - **渠道或成本比较**：读取 `config/providers.md` 与 `config/cost-model.md`，核对相关供应商的当前资料。
-- **能力评估**：比较模型能力、价格、速度或上下文时，先用 Library 中的 `artificial-analysis` 与 `llm-stats` MCP 取带采集时间的读数，不凭记忆报分数。读数只进 `state/evidence/`；`config/scores.json` 的倍率仍由人给出，名次不能单独决定资源池归属。人类偏好以 LMArena 网页为准。Artificial Analysis 已用 OAuth 登录（回调主机须为 `localhost`，`127.0.0.1` 会被服务端拒绝）；`llm-stats` 的 OAuth 动态注册返回 403，需改用 `Authorization: Bearer` 的 API key，否则其工具不可用。`llm-stats` 的 `compare-run` 会消耗网关额度，未经明确要求不要调用。
+- **能力评估**：比较模型能力、价格、速度或上下文时，先用 Library 中的 `artificial-analysis` 与 `llm-stats` MCP 取带采集时间的读数，不凭记忆报分数。读数只进 `state/evidence/`；`config/scores.json` 的倍率仍由人给出，名次不能单独决定资源池归属。只有同一榜单、同一版本、同一推理档位的分数才能换算倍率。人类偏好以 LMArena 网页为准。Artificial Analysis 已用 OAuth 登录（回调主机须为 `localhost`，`127.0.0.1` 会被服务端拒绝）；`llm-stats` 的 OAuth 动态注册返回 403，需改用 `Authorization: Bearer` 的 API key，否则其工具不可用。`llm-stats` 的 `compare-run` 会消耗网关额度，未经明确要求不要调用。
 
 ## 代码与验证
 
