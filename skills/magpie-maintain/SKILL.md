@@ -14,7 +14,7 @@ disable-model-invocation: true
 
 1. 运行 `uv run magpie-router models sync`，回读 `uv run magpie-router models --json`。核对模型数、报价数、`stale` 和 `catalog_completeness`。`partial`、截断或解析失败时保留旧值，不把缺席路径当成下架。
 2. 对 `MODEL_ALIASES` 中已登记的供应商，只读列出其模型目录，并读取全部 `[MR]` 实时组。对照 `models`、`provider_offers` 和当前规范，找出新出现或已消失的路径。原始候选写入 `state/evidence/maintenance-<UTC>.md`，不写入仓库或 SQLite。
-3. 运行 `uv run magpie-router route diff` 和 `uv run magpie-router audit`。评估只看四项：能力与规格、价格与免费路径、当前额度及最近 7 天窗口（异常时按 `magpie-quota` 查到 45 天）、规则与拓扑。单次额度或延迟不能单独成为长期策略。
+3. 运行 `uv run magpie-router route diff` 和 `uv run magpie-router audit`。评估只看四项：能力与规格、价格与免费路径、当前额度及最近 7 天窗口（异常时按 `magpie-quota` 查到 45 天）、规则与拓扑。能力数字先向 `artificial-analysis` 与 `llm-stats` MCP 取带采集时间的读数，写入 `state/evidence/`；单次榜单名次、额度或延迟不能单独成为长期策略，也不能直接改写 `config/scores.json`。
 4. 只为有明确证据的问题形成提案：不可用成员、同模型更优路径、规格或兜底边界冲突、已确认下架。每个提案写基线、目标、依据、影响和回滚；不预授权。
 5. 路由、上下文或能力事实变化时，直接更新 `config/routing-overview.md` 与 `GLOSSARY.md`。`config/providers.md`、`config/cost-model.md`、`config/free-models.md` 只给出差异提案，确认后才改。
 6. 重要且难逆的取舍写入下一份 `docs/adr/`。普通候选进出、报价刷新和文档措辞不写 ADR。

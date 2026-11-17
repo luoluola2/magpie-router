@@ -10,7 +10,7 @@ description: 盘点、诊断和维护 magpie 的多供应商路由；用于调�
 ## 工作流程
 
 1. 运行 `magpie-router inspect`、`magpie-router audit` 或 `magpie-router route diff`，按任务回读实时组。解析失败、缺失成员或无法验证的元数据都应停止写入；CLI 组详情本身不能证明网关上下文元数据可用。
-2. 仅在相关时按 `magpie-quota` 读取额度，检查价格与模型资料，并记录来源和日期。模型本体规格与各供应商报价先运行 `magpie-router models sync`，再按 `magpie-router models` 回读两张表，并核对 `stale` 与 `catalog_completeness`；目录不完整时不把缺席路径当作已下架。区分已付订阅、免费路径、按量费用与未知价格；模型能力要由任务证据评价，不能从名称或窗口大小推断。
+2. 仅在相关时按 `magpie-quota` 读取额度，检查价格与模型资料，并记录来源和日期。比较能力、价格、速度或上下文时，先用 `artificial-analysis` 与 `llm-stats` MCP 取带采集时间的读数；读数只进 `state/evidence/`，不直接改 `config/scores.json` 或路由。`llm-stats` 的 `compare-run` 消耗网关额度，未经明确要求不要调用。模型本体规格与各供应商报价先运行 `magpie-router models sync`，再按 `magpie-router models` 回读两张表，并核对 `stale` 与 `catalog_completeness`；目录不完整时不把缺席路径当作已下架。区分已付订阅、免费路径、按量费用与未知价格；模型能力要由任务证据评价，不能从名称或窗口大小推断。
 3. 形成 Change Set：说明完整规范差异、每个受影响组的实时基线与目标、依据、影响和回滚方式。`route apply --yes` 会应用整份规范中的差异，因此写入范围必须限制在本次明确批准且出现在 `route diff` 中的组。
 4. 修改 `config/routing.json` 后运行 `magpie-router route diff`。它会同步 SQLite 镜像，并通过只读网关模型元数据核对公布容量；读取失败时停止。重新观测后确认每项差异仍在批准范围内，基线漂移时重新计划，不继续写入。
 5. 获得本次明确批准后运行 `magpie-router route apply --yes`。按依赖顺序逐组应用，验证每个组；失败时会尝试恢复失败组并停止，已成功组不会自动回滚。

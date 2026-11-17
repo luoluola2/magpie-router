@@ -26,6 +26,7 @@
 - 长期维护只跟踪当前建档供应商和 `[MR]` 组中的模型路径；新候选先写入 `state/evidence/`，不自动进入规范。每次维护在 SQLite 追加一行摘要，不保存额度原文或凭据。
 - **路由、上下文或能力调整**：读取 `config/routing-overview.md` 中的当前基准、公布上下文与兜底边界，并对照 `config/routing.json` 和实时配置。
 - **渠道或成本比较**：读取 `config/providers.md` 与 `config/cost-model.md`，核对相关供应商的当前资料。
+- **能力评估**：比较模型能力、价格、速度或上下文时，先用 Library 中的 `artificial-analysis` 与 `llm-stats` MCP 取带采集时间的读数，不凭记忆报分数。读数只进 `state/evidence/`；`config/scores.json` 的倍率仍由人给出，名次不能单独决定资源池归属。人类偏好以 LMArena 网页为准。两台服务器首次调用要浏览器登录；`llm-stats` 的 `compare-run` 会消耗网关额度，未经明确要求不要调用。
 
 ## 代码与验证
 
