@@ -22,5 +22,5 @@
 - `magpie provider` 的展示可能只列一个掩码密钥，不能据此否定第二个密钥的存在。
 - 套餐与接入方式会变化；当用户说明或实时证据与此表冲突时，先报告并更新档案，不自动修改账号或密钥。
 - `trae-cn` 与 `opencode-go/qwen4-max` 的模型价格当前未知（`price_known=0`）；未知不等于免费，评估成本前需重新读取。
-- `workbuddy/kimi-k3.1-pro` 的 $2/$10 来自供应商列表，属于 Free plan 内的积分消耗，不是新增现金支出。
+- `workbuddy/kimi-k3.1-pro` 的 $2/$10 来自供应商列表，属于 Free plan 内的积分消耗，不是新增现金支出。2026-11-18 用户在 WorkBuddy 取消勾选该模型，路径不再暴露（`provider_offers` 标 `stale`），已从 `pool-build`、`pool-reason` 移除；重新启用前不要把它当作可用候选。
 - 按量计费供应商（`app-yylx-io-10275`、`deepseek`）与仅速度更快的同类变体默认不进入自动池。
