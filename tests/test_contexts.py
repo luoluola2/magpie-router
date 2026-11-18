@@ -115,6 +115,7 @@ class ContextTests(unittest.TestCase):
             groups["group/pool-build"].members,
             (
                 "codex/gpt-6.1-terra",
+                "opencode-go/glm-5.3:max",
                 "trae-cn/deepseek-v4.1-flash-max",
                 "workbuddy/deepseek-v4.1-flash:max",
                 "opencode-go/deepseek-v4.1-flash:max",

@@ -47,10 +47,13 @@ RETIRED_GROUPS = frozenset(
 )
 
 # OpenCode Go 的额度按模型分别计算；只有已核实规格与价格的路径可进入自动池。
+# glm-5.3 属 2026-11-18 起的一周临时促销段（Operation GLM 第二阶段），
+# 促销结束或 2026-11-23 复查后即移出。
 OPENCODE_GO_POOL_MODELS = frozenset(
     {
         "deepseek-v4.1-flash",
         "gemini-4-argon",
+        "glm-5.3",
         "longcat-2.5-free",
         "qwen4-max",
     }
