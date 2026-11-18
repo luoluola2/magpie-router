@@ -47,7 +47,7 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 2026-11-18 按 Codex 只启用 GPT-6.2-Sol、GPT-6.2-Astra、GPT-6.1 Terra 三条重写引用：`pool-reason` 首选与 `pool-build-strong` 首位的 `gpt-6.1-sol` 换为 `gpt-6.2-sol`，`pool-sota` 的 `gpt-6-astra` 换为 `gpt-6.2-astra`，`pool-general` 与 `pool-fallback` 的 `gpt-6-luna` 移除（已不再暴露）。AA 综合指数：Astra Max 62.1、Sol Max 57.3、Terra Max 51.3，基准 DeepSeek V4.1 Flash 32.6；`config/scores.json` 只登记 Astra 1.90 与 Sol 1.76 两条 reasoning 证据，因为 AA 综合指数不是 reasoning 专项。`llm-stats` 对 6.2 系列尚无分项成绩，因此没有 coding 倍率。`gpt-6.1-sol`、`gpt-6-astra`、`gpt-6-luna` 三条路径在 `provider_offers` 标为 `stale`，`MODEL_ALIASES` 保留旧映射以便识别。
 
-**临时补贴段（2026-11-18 至 2026-11-23 复查）：** OpenCode Go 的 Operation GLM 第二阶段把 Go 套餐的 GLM-5.3 月用量上限提到 $200（Go Plus $400），属 `Subsidized Price`：它是订阅内用量上限而不是可提现余额，额度用尽即失效，因此不改变 GLM-5.3 在能力、参考价、最大输出与视觉四轴上的被支配关系。按用户决定，本周把 `opencode-go/glm-5.3:max` 加入 `pool-build` 第二位，池保持 `smart`，由 magpie 按额度窗口自然优先，不新增规则也不改 `order`。GLM-5.3 最大输出 131k、视觉关闭、编码无同榜证据，长输出与视觉任务不应依赖它。复查时若促销结束、或 `magpie usage` 显示它没有独立额度，就把成员与 `OPENCODE_GO_POOL_MODELS` 中的 `glm-5.3` 一并移除。
+**临时补贴段（2026-11-18 至 2026-11-23 复查）：** OpenCode Go 的 Operation GLM 第二阶段把 Go 套餐的 GLM-5.3 月用量上限提到 $200（Go Plus $400），属 `Subsidized Price`：它是订阅内用量上限而不是可提现余额，额度用尽即失效，因此不改变 GLM-5.3 在能力、参考价、最大输出与视觉四轴上的被支配关系。按用户决定，本周把 `opencode-go/glm-5.3:high` 加入 `pool-build` 第二位，池保持 `smart`，由 magpie 按额度窗口自然优先，不新增规则也不改 `order`。GLM-5.3 最大输出 131k、视觉关闭、编码无同榜证据，长输出与视觉任务不应依赖它。复查时若促销结束、或 `magpie usage` 显示它没有独立额度，就把成员与 `OPENCODE_GO_POOL_MODELS` 中的 `glm-5.3` 一并移除。
 
 2026-11-18 评估 `opencode-go/glm-5.3` 未入池：它在每一条可比轴上都不优于 `opencode-go/deepseek-v4.1-flash`（AA 综合指数 31.7 对 32.6、参考价 $1.4/$4.4 对 $0.15/$0.6、最大输出 131k 对 384k、视觉不支持），属于被支配候选；`llm-stats` 也没有它的分项成绩，无法证明编码轴领先。证据见 `state/evidence/glm-5.3-2026-11-18.md`。
 
