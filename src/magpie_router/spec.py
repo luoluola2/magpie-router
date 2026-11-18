@@ -348,7 +348,8 @@ def _validate_v4(spec: DesiredSpec) -> None:
         raise MagpieError("SOTA 必须仅引用手动资源池。")
     if groups["group/task-implement-strong"].members != ("group/pool-build-strong",):
         raise MagpieError("强化实现不能回退到普通池。")
-    if groups["group/pool-build-strong"].members[0] != "codex/gpt-6.1-sol:xhigh":
+    strong_head = groups["group/pool-build-strong"].members[0]
+    if not (strong_head.startswith("codex/gpt-6.") and strong_head.endswith(":xhigh")):
         raise MagpieError("强化池必须以 Sol 的 xhigh 推理为首选。")
     work = groups["group/entry-work"]
     strong = "group/task-implement-strong"

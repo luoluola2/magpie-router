@@ -36,6 +36,8 @@ MODEL_ALIASES = {
     "codex/gpt-6-astra": "gpt-6-astra",
     "codex/gpt-6-luna": "gpt-6-luna",
     "codex/gpt-6.1-sol": "gpt-6.1-sol",
+    "codex/gpt-6.2-sol": "gpt-6.2-sol",
+    "codex/gpt-6.2-astra": "gpt-6.2-astra",
     "codex/gpt-6.1-terra": "gpt-6.1-terra",
     "deepseek/deepseek-flash": "deepseek-v4.1-flash",
     "grok/grok-4.7": "grok-4.7",

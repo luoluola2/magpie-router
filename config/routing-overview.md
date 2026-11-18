@@ -41,9 +41,11 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 同等能力的候选优先用 `routing=smart`，由 Magpie 在成员之间按额度窗口选择：`pool-general`、`pool-reason`、`pool-build`、`pool-tests`、`pool-compact`、`pool-vision` 均为 smart。`pool-fallback`、`pool-emergency`、`pool-build-strong` 保留 `order`，因为顺序本身就是策略——先免费后订阅、固定降质顺序、强化实现先用 Sol:xhigh。
 
-`pool-build` 依次包含 Terra、Trae CN Flash:max、WorkBuddy Flash:max 与 OpenCode Go Flash:max（2026-11-18 移除 Kimi K3.1 Pro，WorkBuddy 已不再暴露该模型）；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 以 Sol:xhigh 为首选，Gemini 4 Argon:high 与 Qwen4 Max 为次级；强化入口失败时由 Work 规则回退普通实现。`pool-reason` 以 Sol 为首选，Gemini 4 Argon、Qwen4 Max 与 Grok 4.7@500k 依次候选。
+`pool-build` 依次包含 Terra、Trae CN Flash:max、WorkBuddy Flash:max 与 OpenCode Go Flash:max（2026-11-18 移除 Kimi K3.1 Pro，WorkBuddy 已不再暴露该模型）；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 以 Sol:xhigh 为首选，Gemini 4 Argon:high 与 Qwen4 Max 为次级；强化入口失败时由 Work 规则回退普通实现。`pool-reason` 以 Sol 为首选，Gemini 4 Argon、Qwen4 Max 与 Grok 4.7@500k 依次候选。`pool-general` 与 `pool-fallback` 不再包含 Codex Luna（2026-11-18 起 Codex 仅启用 Sol、Astra、Terra 三条）。
 
 **前沿分段（2026-11-17，同榜 terminal-bench-4.0 与 deepswe-1.1）：** 池不按单榜排序，而按帕累托前沿分段。terminal-bench-4.0 上 Gemini 4 Argon（0.574）与 Astra（0.577）领先、Terra（0.503）次之、DeepSeek V4.1 Flash（0.423）最弱；deepswe-1.1 上顺序反转，DeepSeek（0.770）与 Gemini（0.779）打平且 DeepSeek 更便宜更快（输出 $1.2/1M、172 tok/s、TTFT 0.98s，对 Gemini 的 $10/1M、89 tok/s、TTFT 54.7s）。这不是矛盾而是前沿的两段：高能力段（Astra、Gemini、Terra）与低成本段（三条 DeepSeek 路径）。只有同时不差于另一候选且至少一轴更好的候选才算被支配；目前池内成员均未构成相互支配，因此不收紧成员数。读数见 `state/evidence/benchmark-2026-11-17T0543Z.md`；术语见 `GLOSSARY.md` 的 Pareto Front、Dominance、Front Section。OpenCode Go 只允许白名单路径（DeepSeek V4.1 Flash、Gemini 4 Argon、LongCat 2.5 Free、Qwen4 Max），其余模型不进入自动池。`pool-sota` 手动使用 Astra；鱼鱼 Opus 与官方按量 DeepSeek 属按量计费，不进入自动路径。
+
+2026-11-18 按 Codex 只启用 GPT-6.2-Sol、GPT-6.2-Astra、GPT-6.1 Terra 三条重写引用：`pool-reason` 首选与 `pool-build-strong` 首位的 `gpt-6.1-sol` 换为 `gpt-6.2-sol`，`pool-sota` 的 `gpt-6-astra` 换为 `gpt-6.2-astra`，`pool-general` 与 `pool-fallback` 的 `gpt-6-luna` 移除（已不再暴露）。AA 综合指数：Astra Max 62.1、Sol Max 57.3、Terra Max 51.3，基准 DeepSeek V4.1 Flash 32.6；`config/scores.json` 只登记 Astra 1.90 与 Sol 1.76 两条 reasoning 证据，因为 AA 综合指数不是 reasoning 专项。`llm-stats` 对 6.2 系列尚无分项成绩，因此没有 coding 倍率。`gpt-6.1-sol`、`gpt-6-astra`、`gpt-6-luna` 三条路径在 `provider_offers` 标为 `stale`，`MODEL_ALIASES` 保留旧映射以便识别。
 
 2026-11-18 评估 `opencode-go/glm-5.3` 未入池：它在每一条可比轴上都不优于 `opencode-go/deepseek-v4.1-flash`（AA 综合指数 31.7 对 32.6、参考价 $1.4/$4.4 对 $0.15/$0.6、最大输出 131k 对 384k、视觉不支持），属于被支配候选；`llm-stats` 也没有它的分项成绩，无法证明编码轴领先。证据见 `state/evidence/glm-5.3-2026-11-18.md`。
 

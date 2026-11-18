@@ -86,6 +86,22 @@
       "evidence": "AA intelligence index 31.7 vs deepseek-v4.1-flash 32.6（综合指数，非 reasoning 专项）",
       "source": "artificial-analysis MCP (free tier)",
       "measured_at": "2026-11-18"
+    },
+    {
+      "model_id": "gpt-6.2-astra",
+      "dimension": "reasoning",
+      "ratio": 1.90,
+      "evidence": "AA intelligence index 62.1 (Max) vs deepseek-v4.1-flash 32.6；High 60.1、Medium 57.0（综合指数，非 reasoning 专项）",
+      "source": "artificial-analysis MCP (free tier)",
+      "measured_at": "2026-11-18"
+    },
+    {
+      "model_id": "gpt-6.2-sol",
+      "dimension": "reasoning",
+      "ratio": 1.76,
+      "evidence": "AA intelligence index 57.3 (Max) vs deepseek-v4.1-flash 32.6；Xhigh 55.7、Low 40.6（综合指数，非 reasoning 专项）",
+      "source": "artificial-analysis MCP (free tier)",
+      "measured_at": "2026-11-18"
     }
   ]
 }
