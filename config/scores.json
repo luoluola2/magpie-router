@@ -78,6 +78,14 @@
       "evidence": "terminal-bench-4.0 0.503 vs deepseek-v4.1-flash 0.423",
       "source": "llm-stats MCP",
       "measured_at": "2026-11-17"
+    },
+    {
+      "model_id": "glm-5.3",
+      "dimension": "reasoning",
+      "ratio": 0.97,
+      "evidence": "AA intelligence index 31.7 vs deepseek-v4.1-flash 32.6（综合指数，非 reasoning 专项）",
+      "source": "artificial-analysis MCP (free tier)",
+      "measured_at": "2026-11-18"
     }
   ]
 }
