@@ -42,6 +42,7 @@ MODEL_ALIASES = {
     "deepseek/deepseek-flash": "deepseek-v4.1-flash",
     "grok/grok-4.7": "grok-4.7",
     "grok/grok-4.7@500k": "grok-4.7",
+    "opencode-go/hy4-flash-free": "hy4flash",
     "opencode-go/deepseek-v4.1-flash": "deepseek-v4.1-flash",
     "opencode-go/gemini-4-argon": "gemini-4-argon",
     "opencode-go/longcat-2.5-free": "longcat-2.5-free",

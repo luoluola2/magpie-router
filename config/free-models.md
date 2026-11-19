@@ -42,6 +42,18 @@
 
 本路径已在四个池中复用（通用、视觉、摘要、测试），因此 WorkBuddy 免费通道一旦限流或到期，这几个池会同时失去该候选；恢复层与强化池不放它，以保留独立路径。
 
+## 2026-11-19：OpenCode Go Hy4 flash 免费路径
+
+`opencode-go/hy4-flash-free` 与 WorkBuddy 的同名路径是**同一模型的两条独立额度**，不是两个能力不同的候选。本机核对（`models sync`，2026-11-19）：上下文 983,040、输出上限 65,536、支持图片、推理档位 `none/high`、参考价 `$0/$0`（`subscription_allowance`）。它与 WorkBuddy 那条的上下文略有差异（983,040 对 960,000），其余规格一致。
+
+| 路径 | 上下文 | 输出 | 视觉 | 推理 | 价格 | 位置 |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| `opencode-go/hy4-flash-free` | 983,040 | 64k | 支持 | `none/high` | `$0/$0` | `pool-general` 第二位；`pool-tests`、`pool-compact` 末位；`pool-fallback` 第三位 |
+
+与 WorkBuddy 那条不同，这条**进入 `pool-fallback`**：它是跨供应商的恢复路径，WorkBuddy 通道失效时仍可用。`MODEL_ALIASES` 已把两条路径都映射到 `hy4flash`，模型表只有一行。
+
+未验证：免费期限、速率限制、真实工具调用与代码质量。免费期结束即从四个池与白名单一并移出。
+
 ## 定期维护
 
 1. 只读检查供应商目录和模型暴露状态，比较新增、下架及规格变化；目录不完整时标注 `partial`。

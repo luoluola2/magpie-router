@@ -100,6 +100,7 @@ class LayerTests(unittest.TestCase):
             groups["group/pool-build"].members,
             (
                 "codex/gpt-6.1-terra",
+                "grok/grok-4.7@500k:xhigh",
                 "opencode-go/glm-5.3:high",
                 "trae-cn/deepseek-v4.1-flash-max",
                 "workbuddy/deepseek-v4.1-flash:max",
