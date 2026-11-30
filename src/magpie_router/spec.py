@@ -344,10 +344,7 @@ def _validate_v4(spec: DesiredSpec) -> None:
                         f"{group.id} 的模型聚合只能引用供应商路径：{reference}"
                     )
                 provider, model = model_reference(reference).split("/", 1)
-                if (
-                    provider == "opencode-go"
-                    and model not in OPENCODE_GO_POOL_MODELS
-                ):
+                if provider == "opencode-go" and model not in OPENCODE_GO_POOL_MODELS:
                     raise MagpieError(
                         f"{group.id} 包含未列入 OpenCode Go 池白名单的模型：{reference}"
                     )
