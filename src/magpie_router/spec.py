@@ -335,10 +335,7 @@ def _validate_v4(spec: DesiredSpec) -> None:
         for reference in group.members:
             if group.layer == "pool":
                 if reference.startswith("group/"):
-                    if (
-                        reference not in groups
-                        or groups[reference].layer != "model"
-                    ):
+                    if reference not in groups or groups[reference].layer != "model":
                         raise MagpieError(
                             f"{group.id} 的资源池只能引用模型或模型聚合：{reference}"
                         )
@@ -357,7 +354,9 @@ def _validate_v4(spec: DesiredSpec) -> None:
                     )
             elif group.layer == "model":
                 if reference.startswith("group/"):
-                    raise MagpieError(f"{group.id} 的模型聚合只能引用供应商路径：{reference}")
+                    raise MagpieError(
+                        f"{group.id} 的模型聚合只能引用供应商路径：{reference}"
+                    )
                 provider, model = model_reference(reference).split("/", 1)
                 if (
                     provider == "opencode-go"
@@ -391,9 +390,7 @@ def _validate_v4(spec: DesiredSpec) -> None:
         raise MagpieError(
             f"资源池未被任务组引用：{', '.join(sorted(pools - used_pools))}"
         )
-    model_groups = {
-        group.id for group in spec.groups if group.kind == "model-group"
-    }
+    model_groups = {group.id for group in spec.groups if group.kind == "model-group"}
     referenced_models = set(used_models) | {
         group.classifier for group in spec.groups if group.classifier
     }
@@ -407,7 +404,8 @@ def _validate_v4(spec: DesiredSpec) -> None:
         raise MagpieError("强化实现不能回退到普通池。")
     strong_head = groups["group/pool-build-strong"].members[0]
     if not (
-        strong_head.startswith("codex/gpt-6.") and strong_head.endswith(":xhigh")
+        strong_head.startswith("codex/gpt-6.")
+        and strong_head.endswith(":xhigh")
         or (
             strong_head.startswith("group/")
             and groups[strong_head].members[0].endswith(":xhigh")

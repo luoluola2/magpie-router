@@ -25,7 +25,9 @@ class Finding:
     message: str
 
 
-def topology_findings(groups: list[RouteGroup], spec_path: Path | None = None) -> list[Finding]:
+def topology_findings(
+    groups: list[RouteGroup], spec_path: Path | None = None
+) -> list[Finding]:
     """按实时成员检查相邻层引用，规则目标与分类器也纳入同一契约。"""
     spec = load_spec(spec_path)
     layers = {group.id: group.layer for group in spec.groups}
@@ -39,9 +41,19 @@ def topology_findings(groups: list[RouteGroup], spec_path: Path | None = None) -
         layer = layers.get(reference)
         if layer is None:
             if reference in RETIRED_GROUPS:
-                findings.append(Finding("error", reference, "已知退役组仍存在；检查引用后由用户决定是否删除。"))
+                findings.append(
+                    Finding(
+                        "error",
+                        reference,
+                        "已知退役组仍存在；检查引用后由用户决定是否删除。",
+                    )
+                )
             else:
-                findings.append(Finding("warning", reference, "实时组未包含在当前规范中，无法判断层级。"))
+                findings.append(
+                    Finding(
+                        "warning", reference, "实时组未包含在当前规范中，无法判断层级。"
+                    )
+                )
             continue
         references = [member.id for member in group.members]
         references.extend(target for rule in group.rules for target in rule.targets)
@@ -50,13 +62,21 @@ def topology_findings(groups: list[RouteGroup], spec_path: Path | None = None) -
         for target in references:
             if layer == "model":
                 if target.startswith("group/"):
-                    findings.append(Finding("error", reference, f"模型聚合引用了路由组：{target}"))
+                    findings.append(
+                        Finding("error", reference, f"模型聚合引用了路由组：{target}")
+                    )
                 continue
             expected = expected_layers[layer]
             if layer == "pool" and not target.startswith("group/"):
                 continue
             if layers.get(target) != expected:
-                findings.append(Finding("error", reference, f"应仅引用 {expected} 层，实际引用：{target}"))
+                findings.append(
+                    Finding(
+                        "error",
+                        reference,
+                        f"应仅引用 {expected} 层，实际引用：{target}",
+                    )
+                )
     return findings
 
 
@@ -73,9 +93,17 @@ def audit() -> list[Finding]:
         reference = f"group/{group.id}"
         for position, member in enumerate(group.members, start=1):
             if not member.available:
-                findings.append(Finding("warning", reference, f"第 {position} 位 {member.id} 当前不可服务：{member.detail}"))
+                findings.append(
+                    Finding(
+                        "warning",
+                        reference,
+                        f"第 {position} 位 {member.id} 当前不可服务：{member.detail}",
+                    )
+                )
         if not any(member.available for member in group.members):
-            findings.append(Finding("error", reference, "没有任何已声明为可服务的成员。"))
+            findings.append(
+                Finding("error", reference, "没有任何已声明为可服务的成员。")
+            )
     return findings + topology_findings(groups)
 
 
@@ -115,7 +143,11 @@ def diff_lines(actual_groups: list[RouteGroup], spec: DesiredSpec) -> list[str]:
             ("分类器", actual.classifier, desired.classifier),
             ("意图置信度", actual.intent_sure, desired.intent_sure),
             ("规则", actual.rules, desired.rules),
-            ("公布上下文", actual.context, desired.context if desired.context is not None else actual.context),
+            (
+                "公布上下文",
+                actual.context,
+                desired.context if desired.context is not None else actual.context,
+            ),
         ):
             if before != after:
                 lines.append(f"  {label}：{before} → {after}")
