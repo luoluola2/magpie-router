@@ -2,7 +2,7 @@
 
 2026-11-11：唯一的 v4 目标配置见 `routing.json`；实际状态以 Magpie 为准，使用 `magpie-router route diff` 比较。旧版规范不再受支持。
 
-业务链采用 `entry-work → task-* → pool-* → 模型层`。资源池的成员要么是 **Model Group**（`group/model-*`，聚合同一模型的多条渠道），要么是 **Model Entry**（直接写的 `provider/model` 单渠道路径）；单渠道模型不建组。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 直接引用 `typesafe/jev-latest`；该辅助引用不属于业务成员链。不把 Jev 做成模型聚合：2026-11-30 实测两条 Jev 路径都是 `not served now`，含它们的组不会出现在网关的模型清单里，无法验证上下文（详见 `docs/adr/0006-model-layer-aggregation.md`）。详见 `docs/jev-migration.md`。
+业务链采用 `entry-work → task-* → pool-* → 模型层`。任务层内的任务可按意图互相引用（同层互通），但仍只能经资源池间接调度模型，且不得形成环。资源池的成员要么是 **Model Group**（`group/model-*`，聚合同一模型的多条渠道），要么是 **Model Entry**（直接写的 `provider/model` 单渠道路径）；单渠道模型不建组。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 直接引用 `typesafe/jev-latest`；该辅助引用不属于业务成员链。不把 Jev 做成模型聚合：2026-11-30 实测两条 Jev 路径都是 `not served now`，含它们的组不会出现在网关的模型清单里，无法验证上下文（详见 `docs/adr/0006-model-layer-aggregation.md`）。详见 `docs/jev-migration.md`。
 
 ## 任务入口
 

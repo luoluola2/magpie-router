@@ -102,6 +102,7 @@ class LayerTests(unittest.TestCase):
                 "codex/gpt-6.1-terra",
                 "grok/grok-4.7@500k:xhigh",
                 "group/model-deepseek-max",
+                "group/model-hy4-flash-free",
             ),
         )
         self.assertEqual(
@@ -214,6 +215,26 @@ class LayerTests(unittest.TestCase):
         )
         with self.assertRaises(MagpieError):
             validate_spec(DesiredSpec("v4", groups))
+
+    def test_task_layer_may_reference_same_layer_task(self):
+        """任务层可以引用同层任务，但不能跳过资源池直接调度。"""
+        spec = self.spec()
+        groups = tuple(
+            replace(
+                group,
+                members=(
+                    "group/task-review",
+                    "group/pool-general",
+                    "group/pool-reason",
+                    "group/pool-fallback",
+                    "group/pool-emergency",
+                ),
+            )
+            if group.id == "group/task-general"
+            else group
+            for group in spec.groups
+        )
+        validate_spec(DesiredSpec("v4", groups))
 
     def test_observed_layer_defaults_to_unknown(self):
         """镜像只标记已知规范 ID，不臆测未识别组的层级。"""

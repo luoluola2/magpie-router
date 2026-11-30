@@ -67,6 +67,8 @@ def topology_findings(
                     )
                 continue
             expected = expected_layers[layer]
+            if layer == "task" and layers.get(target) == "task":
+                continue
             if layer == "pool" and not target.startswith("group/"):
                 continue
             if layers.get(target) != expected:

@@ -295,7 +295,7 @@ def _validate_v4(spec: DesiredSpec) -> None:
             "pool": ("group/pool-", "资源池 · "),
         }
         if group.layer == "model":
-            prefix, label = "group/model-", "模型 · "
+            prefix, label = "group/model-", "模型聚合 · "
         elif group.layer not in prefixes:
             raise MagpieError(f"{group.id} 的层级无效。")
         else:
@@ -353,9 +353,14 @@ def _validate_v4(spec: DesiredSpec) -> None:
                     )
             else:
                 expected = "task" if group.layer == "entry" else "pool"
-                if reference not in groups or groups[reference].layer != expected:
+                if reference not in groups:
                     raise MagpieError(f"{group.id} 只能引用相邻层：{reference}")
-                if group.layer == "task":
+                target_layer = groups[reference].layer
+                if target_layer != expected and not (
+                    group.layer == "task" and target_layer == "task"
+                ):
+                    raise MagpieError(f"{group.id} 只能引用相邻层：{reference}")
+                if group.layer == "task" and target_layer == "pool":
                     used_pools.add(reference)
         if group.id != "group/task-sota" and "group/pool-sota" in dependencies(group):
             raise MagpieError("手动 SOTA 资源池不能进入自动链。")

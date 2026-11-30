@@ -117,6 +117,7 @@ class ContextTests(unittest.TestCase):
                 "codex/gpt-6.1-terra",
                 "grok/grok-4.7@500k:xhigh",
                 "group/model-deepseek-max",
+                "group/model-hy4-flash-free",
             ),
         )
         self.assertEqual(

@@ -4,7 +4,7 @@
     {
       "id": "group/model-deepseek-max",
       "layer": "model",
-      "name": "模型 · DeepSeek Max",
+      "name": "模型聚合 · DeepSeek Max",
       "routing": "smart",
       "stays": "auto",
       "context": 1000000,
@@ -17,7 +17,7 @@
     {
       "id": "group/model-deepseek-low",
       "layer": "model",
-      "name": "模型 · DeepSeek Low",
+      "name": "模型聚合 · DeepSeek Low",
       "routing": "order",
       "stays": "auto",
       "context": 1000000,
@@ -31,7 +31,7 @@
     {
       "id": "group/model-hy4-flash-free",
       "layer": "model",
-      "name": "模型 · Hy4 Flash Free",
+      "name": "模型聚合 · Hy4 Flash Free",
       "routing": "order",
       "stays": "auto",
       "context": 960000,
@@ -76,7 +76,8 @@
       "members": [
         "codex/gpt-6.1-terra",
         "grok/grok-4.7@500k:xhigh",
-        "group/model-deepseek-max"
+        "group/model-deepseek-max",
+        "group/model-hy4-flash-free"
       ]
     },
     {
