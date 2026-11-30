@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS observations (
 CREATE TABLE IF NOT EXISTS groups (
     group_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    layer TEXT NOT NULL DEFAULT 'unknown' CHECK (layer IN ('unknown', 'entry', 'task', 'pool')),
+    layer TEXT NOT NULL DEFAULT 'unknown' CHECK (layer IN ('unknown', 'entry', 'task', 'pool', 'model')),
+    context INTEGER,
     routing TEXT NOT NULL,
     stays TEXT NOT NULL,
     classifier TEXT NOT NULL,
@@ -174,6 +175,35 @@ def initialize(path: Path | None = None) -> Path:
             connection.execute(
                 "ALTER TABLE groups ADD COLUMN intent_sure TEXT NOT NULL DEFAULT ''"
             )
+        # layer 的 CHECK 约束不能就地修改；本表只缓存实时配置，重建后由下次同步补齐。
+        groups_sql = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='groups'"
+        ).fetchone()
+        if groups_sql and "'model'" not in (groups_sql["sql"] or ""):
+            saved = [dict(row) for row in connection.execute("SELECT * FROM groups")]
+            connection.execute("PRAGMA foreign_keys=OFF")
+            connection.execute("DROP TABLE groups")
+            connection.executescript(SCHEMA)
+            if "context" not in {
+                row["name"] for row in connection.execute("PRAGMA table_info(groups)")
+            }:
+                connection.execute("ALTER TABLE groups ADD COLUMN context INTEGER")
+            for row in saved:
+                connection.execute(
+                    "INSERT INTO groups (group_id, name, layer, routing, stays, classifier, context, intent_sure)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        row["group_id"],
+                        row["name"],
+                        row.get("layer") or "unknown",
+                        row["routing"],
+                        row["stays"],
+                        row["classifier"],
+                        row.get("context"),
+                        row.get("intent_sure") or "",
+                    ),
+                )
+            connection.execute("PRAGMA foreign_keys=ON")
         rule_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(rules)")
         }

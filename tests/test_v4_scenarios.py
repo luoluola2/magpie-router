@@ -80,7 +80,7 @@ class V4ScenarioTests(unittest.TestCase):
         for reference, target in expected.items():
             group = self.groups[reference]
             with self.subTest(reference=reference):
-                self.assertEqual(group.classifier, "typesafe/jev-latest")
+                self.assertEqual(group.classifier, "group/model-jev")
                 self.assertEqual(len(group.rules), 2)
                 self.assertEqual(group.intent_sure, "0.3")
                 expression_rule, rule = group.rules
@@ -88,7 +88,7 @@ class V4ScenarioTests(unittest.TestCase):
                 self.assertNotEqual(group.members[0], target)
                 self.assertEqual(selected_target(group), group.members[0])
                 self.assertEqual(selected_target(group, matched_intent=dict(rule.conditions)["intent"]), target)
-                self.assertIn("classifier=typesafe/jev-latest", rule_arguments(rule, group.classifier))
+                self.assertIn("classifier=group/model-jev", rule_arguments(rule, group.classifier))
 
     def test_new_rule_conditions_compile_and_strong_chain_falls_back(self):
         """新条件编译为 CLI 参数，强化规则显式声明普通实现为回退。"""

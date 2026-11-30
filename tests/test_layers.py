@@ -99,12 +99,9 @@ class LayerTests(unittest.TestCase):
         self.assertEqual(
             groups["group/pool-build"].members,
             (
-                "codex/gpt-6.1-terra",
-                "grok/grok-4.7@500k:xhigh",
-                "opencode-go/glm-5.3:high",
-                "trae-cn/deepseek-v4.1-flash-max",
-                "workbuddy/deepseek-v4.1-flash:max",
-                "opencode-go/deepseek-v4.1-flash:max",
+                "group/model-gpt-6-1-terra",
+                "group/model-grok-4-7-500k-xhigh",
+                "group/model-deepseek-max",
             ),
         )
         self.assertEqual(
@@ -190,6 +187,11 @@ class LayerTests(unittest.TestCase):
                 },
             ),
             ("group/entry-work", {"members": ("group/task-sota",)}),
+            (
+                "group/model-deepseek-max",
+                {"members": ("group/model-deepseek-low",)},
+            ),
+            ("group/task-general", {"classifier": "codex/gpt-6.2-sol"}),
         ):
             groups = tuple(
                 replace(group, **changes) if group.id == group_id else group
@@ -200,6 +202,18 @@ class LayerTests(unittest.TestCase):
                 self.assertRaises(MagpieError),
             ):
                 validate_spec(DesiredSpec("v4", groups))
+
+    def test_unreferenced_model_group_rejected(self):
+        """没有资源池引用的模型聚合属于规范错误。"""
+        spec = self.spec()
+        groups = tuple(
+            replace(group, members=("group/model-deepseek-max",))
+            if group.layer == "pool" and "group/model-hy4-flash-free" in group.members
+            else group
+            for group in spec.groups
+        )
+        with self.assertRaises(MagpieError):
+            validate_spec(DesiredSpec("v4", groups))
 
     def test_observed_layer_defaults_to_unknown(self):
         """镜像只标记已知规范 ID，不臆测未识别组的层级。"""

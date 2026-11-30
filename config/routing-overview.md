@@ -2,7 +2,7 @@
 
 2026-11-11：唯一的 v4 目标配置见 `routing.json`；实际状态以 Magpie 为准，使用 `magpie-router route diff` 比较。旧版规范不再受支持。
 
-业务链采用 `entry-work → task-* → pool-* → 具体模型`。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 直接引用 `typesafe/jev-latest`；该辅助引用不属于业务成员链。Magpie 不允许将含决策模型的组作为另一组的普通成员。详见 `docs/jev-migration.md`。
+业务链采用 `entry-work → task-* → pool-* → 模型层`；模型层成员是 **Model Group**（`kind=model-group`，聚合同一模型的多条渠道）或 **Model Entry**（`kind=model`，单渠道路径）。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 引用 `group/model-jev`；该辅助引用不属于业务成员链。Magpie 不允许将含决策模型的组作为另一组的普通成员，所以 `model-jev` 只作分类器。详见 `docs/jev-migration.md` 与 `docs/adr/0006-model-layer-aggregation.md`。
 
 ## 任务入口
 
@@ -35,15 +35,30 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 任务组的两条规则顺序固定：`when=` 表达式在前、意图规则在后；意图规则仍带 `classifier=typesafe/jev-latest`。这四个任务组不含强化候选，`intent-sure=0.3` 仍用于降低漏匹配（上游 #5101 记录 0.4 下 16.5% 被拒）。不使用未验证的 `tokens=`、时间/目录/代理限定和 `pause=`。`when="effort >= …"` 与既有 `effort=` 条件在 CLI 回读中同形，规范不采用。两个阈值与真实请求分流效果尚未验证。
 
+## 模型层
+
+第四层只回答「同一模型从哪条渠道走」，不再平铺供应商路径。`kind=model-group` 的组聚合同一 Model 的多条 Provider Offer，`kind=model` 的组是单渠道模型项；资源池只引用这两类成员，模型层自身只引用 `provider/model`，不再嵌套组。路径别名与模型身份的证据仍以 `docs/adr/0004-model-and-provider-offers.md` 为准。
+
+| 模型聚合 | 档位 | 成员 | routing |
+| --- | --- | --- | --- |
+| `group/model-deepseek-max` | max | WorkBuddy、OpenCode Go、Trae CN | smart |
+| `group/model-deepseek-low` | low | OpenCode Zen Free、WorkBuddy、OpenCode Go | order（免费在前） |
+| `group/model-hy4-flash-free` | 不限 | WorkBuddy、OpenCode Go、OpenCode Zen Free | order |
+| `group/model-jev` | 不限 | TypeSafe Jev、OpenCode Go | order |
+
+按档位拆组的原因：Magpie 的 `group/<id>` 成员不能带 `:effort`，档位只能固定在组内成员上，而池的成本契约恰恰依赖档位（`pool-tests` 只要 low）。代价是同一模型出现两个组，且天然 max 变体 `trae-cn/deepseek-v4.1-flash-max` 只能进 max 组，`pool-tests`/`pool-compact` 因此少一条 Trae 候选。
+
+单渠道模型（Terra、Sol、Astra、Grok、Gemini、Qwen4）保留为 `kind=model` 的模型项，不建单成员组。组的顺序与 routing 全池共享：`pool-general` 与 `pool-emergency` 原先对 hy4 顺序的要求不同，合并后取同一个 `order`。
+
 ## 资源池和成本
 
 成员顺序、推理强度、上下文与规则文本以 `routing.json` 为准。资源池分三层：主力池（`pool-general`、`pool-reason`、`pool-build`、`pool-build-strong`、`pool-tests`、`pool-compact`、`pool-vision`）、达标恢复池（`pool-fallback`）与降质应急池（`pool-emergency`）。主力与恢复两层的每个候选都不低于 DeepSeek V4.1 Flash `low`（下称能力下限）；只有 `pool-emergency` 低于该下限。免费候选的路径证据和复核步骤见 `free-models.md`。
 
 同等能力的候选优先用 `routing=smart`，由 Magpie 在成员之间按额度窗口选择：`pool-general`、`pool-reason`、`pool-build`、`pool-tests`、`pool-compact`、`pool-vision` 均为 smart。`pool-fallback`、`pool-emergency`、`pool-build-strong` 保留 `order`，因为顺序本身就是策略——先免费后订阅、固定降质顺序、强化实现先用 Sol:xhigh。
 
-`pool-build` 依次包含 Terra、Grok 4.7@500k:xhigh（2026-11-19 起，见下）、OpenCode Go GLM-5.3:high（2026-11-18 起的限时促销段，见下）、Trae CN Flash:max、WorkBuddy Flash:max 与 OpenCode Go Flash:max（2026-11-18 移除 Kimi K3.1 Pro，WorkBuddy 已不再暴露该模型）；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 以 Sol:xhigh 为首选，Gemini 4 Argon:high 与 Qwen4 Max 为次级；强化入口失败时由 Work 规则回退普通实现。`pool-reason` 以 Sol 为首选，Gemini 4 Argon、Qwen4 Max 与 Grok 4.7@500k 依次候选。`pool-general` 与 `pool-fallback` 不再包含 Codex Luna（2026-11-18 起 Codex 仅启用 Sol、Astra、Terra 三条）。
+`pool-build` 依次引用 Terra、Grok 4.7@500k:xhigh 与 `model-deepseek-max`（2026-11-30 聚合后 Trae、WorkBuddy、OpenCode Go 三条 Flash:max 路径都收在该组内）；原 `pool-build-reserve` 已并入本池并退役。`pool-build-strong` 以 Sol:xhigh 为首选，Gemini 4 Argon:high 与 Qwen4 Max:high 为次级；强化入口失败时由 Work 规则回退普通实现。`pool-reason` 引用 Sol、`model-deepseek-max` 与 Grok 4.7@500k。`pool-general` 与 `pool-fallback` 不再包含 Codex Luna（2026-11-18 起 Codex 仅启用 Sol、Astra、Terra 三条）。
 
-**前沿分段（2026-11-17，同榜 terminal-bench-4.0 与 deepswe-1.1）：** 池不按单榜排序，而按帕累托前沿分段。terminal-bench-4.0 上 Gemini 4 Argon（0.574）与 Astra（0.577）领先、Terra（0.503）次之、DeepSeek V4.1 Flash（0.423）最弱；deepswe-1.1 上顺序反转，DeepSeek（0.770）与 Gemini（0.779）打平且 DeepSeek 更便宜更快（输出 $1.2/1M、172 tok/s、TTFT 0.98s，对 Gemini 的 $10/1M、89 tok/s、TTFT 54.7s）。这不是矛盾而是前沿的两段：高能力段（Astra、Gemini、Terra）与低成本段（三条 DeepSeek 路径）。只有同时不差于另一候选且至少一轴更好的候选才算被支配；目前池内成员均未构成相互支配，因此不收紧成员数。读数见 `state/evidence/benchmark-2026-11-17T0543Z.md`；术语见 `GLOSSARY.md` 的 Pareto Front、Dominance、Front Section。OpenCode Go 只允许白名单路径（DeepSeek V4.1 Flash、Gemini 4 Argon、LongCat 2.5 Free、Qwen4 Max，以及 2026-11-18 起的 GLM-5.3 与 2026-11-19 起的 Hy4 flash Free），其余模型不进入自动池。`pool-sota` 手动使用 Astra；鱼鱼 Opus 与官方按量 DeepSeek 属按量计费，不进入自动路径。
+**前沿分段（2026-11-17，同榜 terminal-bench-4.0 与 deepswe-1.1）：** 池不按单榜排序，而按帕累托前沿分段。terminal-bench-4.0 上 Gemini 4 Argon（0.574）与 Astra（0.577）领先、Terra（0.503）次之、DeepSeek V4.1 Flash（0.423）最弱；deepswe-1.1 上顺序反转，DeepSeek（0.770）与 Gemini（0.779）打平且 DeepSeek 更便宜更快（输出 $1.2/1M、172 tok/s、TTFT 0.98s，对 Gemini 的 $10/1M、89 tok/s、TTFT 54.7s）。这不是矛盾而是前沿的两段：高能力段（Astra、Gemini、Terra）与低成本段（三条 DeepSeek 路径）。只有同时不差于另一候选且至少一轴更好的候选才算被支配；目前池内成员均未构成相互支配，因此不收紧成员数。读数见 `state/evidence/benchmark-2026-11-17T0543Z.md`；术语见 `GLOSSARY.md` 的 Pareto Front、Dominance、Front Section。OpenCode Go 只允许白名单路径（DeepSeek V4.1 Flash、Gemini 4 Argon、Qwen4 Max 与 Hy4 flash Free），GLM-5.3 促销段已于 2026-11-30 结束并移除，LongCat 2.5 Free 已不再供应。`pool-sota` 手动使用 Astra；鱼鱼 Opus 与官方按量 DeepSeek 属按量计费，不进入自动路径。
 
 2026-11-18 按 Codex 只启用 GPT-6.2-Sol、GPT-6.2-Astra、GPT-6.1 Terra 三条重写引用：`pool-reason` 首选与 `pool-build-strong` 首位的 `gpt-6.1-sol` 换为 `gpt-6.2-sol`，`pool-sota` 的 `gpt-6-astra` 换为 `gpt-6.2-astra`，`pool-general` 与 `pool-fallback` 的 `gpt-6-luna` 移除（已不再暴露）。AA 综合指数：Astra Max 62.1、Sol Max 57.3、Terra Max 51.3，基准 DeepSeek V4.1 Flash 32.6；`config/scores.json` 只登记 Astra 1.90 与 Sol 1.76 两条 reasoning 证据，因为 AA 综合指数不是 reasoning 专项。`llm-stats` 对 6.2 系列尚无分项成绩，因此没有 coding 倍率。`gpt-6.1-sol`、`gpt-6-astra`、`gpt-6-luna` 三条路径在 `provider_offers` 标为 `stale`，`MODEL_ALIASES` 保留旧映射以便识别。
 
@@ -57,7 +72,7 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 ## 容量与验证边界
 
-普通任务和 Work 公布 1,000,000 tokens，强化入口公布 500,000，`pool-emergency` 公布 262,144，`task-sota` 沿用 Astra 的 272,000；池的公布容量不代表每个候选均可处理该长度。用户报告 Magpie 会跳过上下文不足的模型，独立 Long 入口已移除。图片过滤、输出预留、自动路由质量和配额收益尚未独立验证。
+普通任务和 Work 公布 1,000,000 tokens，强化入口公布 500,000，`pool-emergency` 公布 262,144，`task-sota` 沿用 Astra 的 272,000；模型聚合按组内可见容量公布（DeepSeek 两个组 1,000,000、Hy4 960,000、Jev 32,768）。池的公布容量不代表每个候选均可处理该长度。用户报告 Magpie 会跳过上下文不足的模型，独立 Long 入口已移除。图片过滤、输出预留、自动路由质量和配额收益尚未独立验证。
 
 Jev 已在合成文本下返回预期分类，但 Work 的完整真实请求分流效果尚未验证；Jev 标称 32k 上下文，不因外围组公布容量而扩大。`docs/routing-blueprint.drawio` 是可编辑总蓝图，路由结构及部署状态变化时同步维护。
 

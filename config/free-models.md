@@ -54,6 +54,24 @@
 
 未验证：免费期限、速率限制、真实工具调用与代码质量。免费期结束即从四个池与白名单一并移出。
 
+## 2026-11-30：免费路径归纳到模型聚合
+
+第四层模型聚合落地后，免费路径不再直接平铺在 `pool-*` 中，而是经模型聚合引用：
+
+| 路径 | 所属模型聚合 | 说明 |
+| --- | --- | --- |
+| `workbuddy/hy4flash-free` | `group/model-hy4-flash-free` | 与 OpenCode Go、OpenCode Zen Free 两条同名路径同组，`order` 不限谁先 |
+| `opencode-go/hy4-flash-free` | 同上 | 跨供应商恢复路径，与 WorkBuddy 那条仍是独立额度 |
+| `opencode-zen-free/hy4-flash-free` | 同上 | 本次新增的第三条同模型渠道 |
+| `opencode-zen-free/deepseek-v4.1-flash-free` | `group/model-deepseek-low` | 放在组首，使 `pool-tests`/`pool-compact` 也能用免费额度 |
+
+聚合后四个池（通用、视觉、摘要、测试）与恢复、应急池共用同一个 hy4 组，WorkBuddy 通道限流或到期时这些位置会同时退化，不再有单独的兜底排序。
+
+停用待复核（不删供应商配置，也不再进入新组）：
+
+- `opencode-go/longcat-2.5-free`：供应商不再提供该模型，旧 `pool-fallback` 中的成员属死路径。
+- `our-free-model/deepseek-v4.1-flash-free`、`our-free-model/hy4-flash-free`：渠道提示需在控制台重新启用，未确认是暂时还是永久失效。
+
 ## 定期维护
 
 1. 只读检查供应商目录和模型暴露状态，比较新增、下架及规格变化；目录不完整时标注 `partial`。

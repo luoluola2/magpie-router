@@ -1,50 +1,560 @@
 {
   "version": "v4",
   "groups": [
-    {"id":"group/pool-general","layer":"pool","name":"资源池 · 通用处理","routing":"smart","stays":"turn","context":1048576,"members":["workbuddy/hy4flash-free","opencode-go/hy4-flash-free","workbuddy/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","opencode-go/deepseek-v4.1-flash:low"]},
-    {"id":"group/pool-reason","layer":"pool","name":"资源池 · 推理分析","routing":"smart","stays":"auto","context":500000,"members":["codex/gpt-6.2-sol","opencode-go/gemini-4-argon","opencode-go/qwen4-max","grok/grok-4.7@500k"]},
-    {"id":"group/pool-build","layer":"pool","name":"资源池 · 实现","routing":"smart","stays":"auto","context":1000000,"members":["codex/gpt-6.1-terra","grok/grok-4.7@500k:xhigh","opencode-go/glm-5.3:high","trae-cn/deepseek-v4.1-flash-max","workbuddy/deepseek-v4.1-flash:max","opencode-go/deepseek-v4.1-flash:max"]},
-    {"id":"group/pool-build-strong","layer":"pool","name":"资源池 · 强化实现","routing":"order","stays":"auto","context":500000,"members":["codex/gpt-6.2-sol:xhigh","opencode-go/gemini-4-argon:high","opencode-go/qwen4-max"]},
-    {"id":"group/pool-tests","layer":"pool","name":"资源池 · 常规测试","routing":"smart","stays":"turn","context":1000000,"members":["opencode-go/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","workbuddy/deepseek-v4.1-flash:low","workbuddy/hy4flash-free","opencode-go/hy4-flash-free"]},
-    {"id":"group/pool-compact","layer":"pool","name":"资源池 · 摘要整理","routing":"smart","stays":"turn","context":1000000,"members":["workbuddy/deepseek-v4.1-flash:low","opencode-go/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","workbuddy/hy4flash-free","opencode-go/hy4-flash-free"]},
-    {"id":"group/pool-vision","layer":"pool","name":"资源池 · 视觉理解","routing":"smart","stays":"auto","context":1048576,"members":["codex/gpt-6.1-terra","trae-cn/deepseek-v4.1-flash-max","workbuddy/deepseek-v4.1-flash","workbuddy/hy4flash-free"]},
-    {"id":"group/pool-fallback","layer":"pool","name":"资源池 · 故障恢复","routing":"order","stays":"turn","context":1000000,"members":["opencode-zen-free/deepseek-v4.1-flash-free","opencode-go/longcat-2.5-free","opencode-go/hy4-flash-free","workbuddy/deepseek-v4.1-flash:low","trae-cn/deepseek-v4.1-flash-max:low","opencode-go/deepseek-v4.1-flash:low","grok/grok-4.7@500k"]},
-    {"id":"group/pool-emergency","layer":"pool","name":"资源池 · 应急兜底","routing":"order","stays":"turn","context":262144,"members":["opencode-zen-free/mimo-v2.6-flash-free","openrouter/nvidia/nemotron-3.5-lightning:free","openrouter/google/gemma-4-26b-a4b-it:free","openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"]},
-    {"id":"group/pool-sota","layer":"pool","name":"资源池 · SOTA","routing":"order","stays":"turn","context":1000000,"members":["codex/gpt-6.2-astra"]},
-    {"id":"group/task-general","layer":"task","name":"任务 · 通用问答","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-general","group/pool-reason","group/pool-fallback","group/pool-emergency"],"rules":[
-      {"use":"group/pool-reason,group/pool-general","when":{},"expressions":["message contains 深入推导"]},
-      {"use":"group/pool-reason","when":{"intent":"技术原理推导、多因素比较、原因分析或复杂代码解释，不包括简单事实问答、寒暄与翻译润色"}}
-    ]},
-    {"id":"group/task-architect","layer":"task","name":"任务 · 架构设计","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-reason","group/pool-build","group/pool-fallback","group/pool-emergency"],"rules":[
-      {"use":"group/pool-build,group/pool-reason","when":{},"expressions":["message contains 落地示例"]},
-      {"use":"group/pool-build","when":{"intent":"主要需要示例实现、代码级可行性验证或具体落地步骤，且不要求直接修改"}}
-    ]},
-    {"id":"group/task-implement","layer":"task","name":"任务 · 实现","routing":"order","stays":"turn","context":1000000,"members":["group/pool-build","group/pool-fallback","group/pool-emergency"]},
-    {"id":"group/task-implement-strong","layer":"task","name":"任务 · 强化实现","routing":"order","stays":"turn","context":500000,"members":["group/pool-build-strong"]},
-    {"id":"group/task-review","layer":"task","name":"任务 · 评审","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-reason","group/pool-build","group/pool-fallback","group/pool-emergency"],"rules":[
-      {"use":"group/pool-build,group/pool-reason","when":{},"expressions":["message contains 调用链"]},
-      {"use":"group/pool-build","when":{"intent":"检查实际代码行为、调用链或边界实现，而非主要评审方案取舍或跨模块设计"}}
-    ]},
-    {"id":"group/task-tests","layer":"task","name":"任务 · 测试","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.3","members":["group/pool-tests","group/pool-build","group/pool-fallback","group/pool-emergency"],"rules":[
-      {"use":"group/pool-build,group/pool-tests","when":{},"expressions":["message contains 集成测试"]},
-      {"use":"group/pool-build","when":{"intent":"编写或修复集成测试、端到端测试或跨组件测试配置，而非常规单元测试"}}
-    ]},
-    {"id":"group/task-vision","layer":"task","name":"任务 · 视觉理解","routing":"order","stays":"turn","context":1000000,"members":["group/pool-vision","group/pool-fallback","group/pool-emergency"]},
-    {"id":"group/task-compact","layer":"task","name":"任务 · 摘要整理","routing":"order","stays":"turn","context":1000000,"members":["group/pool-compact","group/pool-fallback","group/pool-emergency"]},
-    {"id":"group/task-sota","layer":"task","name":"任务 · SOTA","routing":"order","stays":"turn","context":272000,"members":["group/pool-sota"]},
-    {"id":"group/entry-work","layer":"entry","name":"入口 · 总调度","routing":"order","stays":"turn","context":1000000,"classifier":"typesafe/jev-latest","intent-sure":"0.5","members":["group/task-general","group/task-implement","group/task-implement-strong","group/task-architect","group/task-review","group/task-tests","group/task-vision","group/task-compact"],"rules":[
-      {"use":"group/task-compact,group/task-general","when":{"compact":true}},
-      {"use":"group/task-implement-strong,group/task-implement","when":{},"expressions":["message contains 强化实现"]},
-      {"use":"group/task-implement-strong,group/task-implement","when":{"intent":"实施跨模块接口或数据契约重构、需要保持兼容的数据迁移、涉及并发一致性或事务正确性的修改，或需要追踪多个组件交互才能定位的缺陷；不包括局部增删改、格式调整、常规测试补充和仅输出方案的架构讨论"}},
-      {"use":"group/task-review,group/task-general","when":{"intent":"检查已有代码、方案或变更，主要交付问题与风险，不要求直接实施"}},
-      {"use":"group/task-architect,group/task-general","when":{"intent":"比较技术方案、设计系统或接口、规划迁移，主要交付方案决策"}},
-      {"use":"group/task-tests,group/task-implement","when":{"intent":"仅编写或修复常规测试及配置，不包含主要业务实现"}},
-      {"use":"group/task-implement,group/task-architect","when":{"intent":"实现功能、修改文件、修复缺陷、按截图实现界面，包括必要测试"}},
-      {"use":"group/task-vision,group/task-general","when":{"intent":"OCR、识图、图表解释或截图理解，主要交付视觉内容分析"}},
-      {"use":"group/task-compact,group/task-general","when":{"intent":"对给定资料进行摘要、提取要点、整理记录，不要求设计或实施"}},
-      {"use":"group/task-general,group/task-architect","when":{"intent":"解释技术概念、代码原理或因果关系；事实问答；翻译、润色和格式转换"}},
-      {"use":"group/task-general","when":{"intent":"寒暄、随口交流、确认或简单感想，无明确交付任务"},"use-effort":"low"},
-      {"use":"group/task-vision,group/task-general","when":{"images":true}}
-    ]}
+    {
+      "id": "group/model-deepseek-max",
+      "layer": "model",
+      "kind": "model-group",
+      "name": "模型 · DeepSeek Max",
+      "routing": "smart",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "workbuddy/deepseek-v4.1-flash:max",
+        "opencode-go/deepseek-v4.1-flash:max",
+        "trae-cn/deepseek-v4.1-flash-max:max"
+      ]
+    },
+    {
+      "id": "group/model-deepseek-low",
+      "layer": "model",
+      "kind": "model-group",
+      "name": "模型 · DeepSeek Low",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "opencode-zen-free/deepseek-v4.1-flash-free",
+        "workbuddy/deepseek-v4.1-flash:low",
+        "opencode-go/deepseek-v4.1-flash:low"
+      ]
+    },
+    {
+      "id": "group/model-hy4-flash-free",
+      "layer": "model",
+      "kind": "model-group",
+      "name": "模型 · Hy4 Flash Free",
+      "routing": "order",
+      "stays": "auto",
+      "context": 960000,
+      "members": [
+        "workbuddy/hy4flash-free",
+        "opencode-go/hy4-flash-free",
+        "opencode-zen-free/hy4-flash-free"
+      ]
+    },
+    {
+      "id": "group/model-jev",
+      "layer": "model",
+      "kind": "model-group",
+      "name": "模型 · Jev",
+      "routing": "order",
+      "stays": "auto",
+      "context": 32768,
+      "members": [
+        "typesafe/jev-latest",
+        "opencode-go/jev-1.14"
+      ]
+    },
+    {
+      "id": "group/model-gpt-6-2-sol",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · GPT-6.2 Sol",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "codex/gpt-6.2-sol"
+      ]
+    },
+    {
+      "id": "group/model-gpt-6-2-sol-xhigh",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · GPT-6.2 Sol Xhigh",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "codex/gpt-6.2-sol:xhigh"
+      ]
+    },
+    {
+      "id": "group/model-gpt-6-2-astra",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · GPT-6.2 Astra",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "codex/gpt-6.2-astra"
+      ]
+    },
+    {
+      "id": "group/model-gpt-6-1-terra",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · GPT-6.1 Terra",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "codex/gpt-6.1-terra"
+      ]
+    },
+    {
+      "id": "group/model-grok-4-7-500k",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · Grok 4.7 500k",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "grok/grok-4.7@500k"
+      ]
+    },
+    {
+      "id": "group/model-grok-4-7-500k-xhigh",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · Grok 4.7 500k Xhigh",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "grok/grok-4.7@500k:xhigh"
+      ]
+    },
+    {
+      "id": "group/model-gemini-4-argon-high",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · Gemini 4 Argon High",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "opencode-go/gemini-4-argon:high"
+      ]
+    },
+    {
+      "id": "group/model-qwen4-max-high",
+      "layer": "model",
+      "kind": "model",
+      "name": "模型项 · Qwen4 Max High",
+      "routing": "order",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "opencode-go/qwen4-max:high"
+      ]
+    },
+    {
+      "id": "group/pool-general",
+      "layer": "pool",
+      "name": "资源池 · 通用处理",
+      "routing": "smart",
+      "stays": "turn",
+      "context": 1048576,
+      "members": [
+        "group/model-hy4-flash-free",
+        "group/model-deepseek-low"
+      ]
+    },
+    {
+      "id": "group/pool-reason",
+      "layer": "pool",
+      "name": "资源池 · 推理分析",
+      "routing": "smart",
+      "stays": "auto",
+      "context": 500000,
+      "members": [
+        "group/model-gpt-6-2-sol",
+        "group/model-deepseek-max",
+        "group/model-grok-4-7-500k"
+      ]
+    },
+    {
+      "id": "group/pool-build",
+      "layer": "pool",
+      "name": "资源池 · 实现",
+      "routing": "smart",
+      "stays": "auto",
+      "context": 1000000,
+      "members": [
+        "group/model-gpt-6-1-terra",
+        "group/model-grok-4-7-500k-xhigh",
+        "group/model-deepseek-max"
+      ]
+    },
+    {
+      "id": "group/pool-build-strong",
+      "layer": "pool",
+      "name": "资源池 · 强化实现",
+      "routing": "order",
+      "stays": "auto",
+      "context": 500000,
+      "members": [
+        "group/model-gpt-6-2-sol-xhigh",
+        "group/model-gemini-4-argon-high",
+        "group/model-qwen4-max-high"
+      ]
+    },
+    {
+      "id": "group/pool-tests",
+      "layer": "pool",
+      "name": "资源池 · 常规测试",
+      "routing": "smart",
+      "stays": "turn",
+      "context": 1000000,
+      "members": [
+        "group/model-deepseek-low",
+        "group/model-hy4-flash-free"
+      ]
+    },
+    {
+      "id": "group/pool-compact",
+      "layer": "pool",
+      "name": "资源池 · 摘要整理",
+      "routing": "smart",
+      "stays": "turn",
+      "context": 1000000,
+      "members": [
+        "group/model-deepseek-low",
+        "group/model-hy4-flash-free"
+      ]
+    },
+    {
+      "id": "group/pool-vision",
+      "layer": "pool",
+      "name": "资源池 · 视觉理解",
+      "routing": "smart",
+      "stays": "auto",
+      "context": 1048576,
+      "members": [
+        "group/model-gpt-6-1-terra",
+        "group/model-deepseek-max",
+        "group/model-hy4-flash-free"
+      ]
+    },
+    {
+      "id": "group/pool-fallback",
+      "layer": "pool",
+      "name": "资源池 · 故障恢复",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "members": [
+        "group/model-deepseek-low",
+        "group/model-hy4-flash-free",
+        "group/model-grok-4-7-500k"
+      ]
+    },
+    {
+      "id": "group/pool-emergency",
+      "layer": "pool",
+      "name": "资源池 · 应急兜底",
+      "routing": "order",
+      "stays": "turn",
+      "context": 262144,
+      "members": [
+        "group/model-hy4-flash-free"
+      ]
+    },
+    {
+      "id": "group/pool-sota",
+      "layer": "pool",
+      "name": "资源池 · SOTA",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "members": [
+        "group/model-gpt-6-2-astra"
+      ]
+    },
+    {
+      "id": "group/task-general",
+      "layer": "task",
+      "name": "任务 · 通用问答",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "classifier": "group/model-jev",
+      "intent-sure": "0.3",
+      "members": [
+        "group/pool-general",
+        "group/pool-reason",
+        "group/pool-fallback",
+        "group/pool-emergency"
+      ],
+      "rules": [
+        {
+          "use": "group/pool-reason,group/pool-general",
+          "when": {},
+          "expressions": [
+            "message contains 深入推导"
+          ]
+        },
+        {
+          "use": "group/pool-reason",
+          "when": {
+            "intent": "技术原理推导、多因素比较、原因分析或复杂代码解释，不包括简单事实问答、寒暄与翻译润色"
+          }
+        }
+      ]
+    },
+    {
+      "id": "group/task-architect",
+      "layer": "task",
+      "name": "任务 · 架构设计",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "classifier": "group/model-jev",
+      "intent-sure": "0.3",
+      "members": [
+        "group/pool-reason",
+        "group/pool-build",
+        "group/pool-fallback",
+        "group/pool-emergency"
+      ],
+      "rules": [
+        {
+          "use": "group/pool-build,group/pool-reason",
+          "when": {},
+          "expressions": [
+            "message contains 落地示例"
+          ]
+        },
+        {
+          "use": "group/pool-build",
+          "when": {
+            "intent": "主要需要示例实现、代码级可行性验证或具体落地步骤，且不要求直接修改"
+          }
+        }
+      ]
+    },
+    {
+      "id": "group/task-implement",
+      "layer": "task",
+      "name": "任务 · 实现",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "members": [
+        "group/pool-build",
+        "group/pool-fallback",
+        "group/pool-emergency"
+      ]
+    },
+    {
+      "id": "group/task-implement-strong",
+      "layer": "task",
+      "name": "任务 · 强化实现",
+      "routing": "order",
+      "stays": "turn",
+      "context": 500000,
+      "members": [
+        "group/pool-build-strong"
+      ]
+    },
+    {
+      "id": "group/task-review",
+      "layer": "task",
+      "name": "任务 · 评审",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "classifier": "group/model-jev",
+      "intent-sure": "0.3",
+      "members": [
+        "group/pool-reason",
+        "group/pool-build",
+        "group/pool-fallback",
+        "group/pool-emergency"
+      ],
+      "rules": [
+        {
+          "use": "group/pool-build,group/pool-reason",
+          "when": {},
+          "expressions": [
+            "message contains 调用链"
+          ]
+        },
+        {
+          "use": "group/pool-build",
+          "when": {
+            "intent": "检查实际代码行为、调用链或边界实现，而非主要评审方案取舍或跨模块设计"
+          }
+        }
+      ]
+    },
+    {
+      "id": "group/task-tests",
+      "layer": "task",
+      "name": "任务 · 测试",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "classifier": "group/model-jev",
+      "intent-sure": "0.3",
+      "members": [
+        "group/pool-tests",
+        "group/pool-build",
+        "group/pool-fallback",
+        "group/pool-emergency"
+      ],
+      "rules": [
+        {
+          "use": "group/pool-build,group/pool-tests",
+          "when": {},
+          "expressions": [
+            "message contains 集成测试"
+          ]
+        },
+        {
+          "use": "group/pool-build",
+          "when": {
+            "intent": "编写或修复集成测试、端到端测试或跨组件测试配置，而非常规单元测试"
+          }
+        }
+      ]
+    },
+    {
+      "id": "group/task-vision",
+      "layer": "task",
+      "name": "任务 · 视觉理解",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "members": [
+        "group/pool-vision",
+        "group/pool-fallback",
+        "group/pool-emergency"
+      ]
+    },
+    {
+      "id": "group/task-compact",
+      "layer": "task",
+      "name": "任务 · 摘要整理",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "members": [
+        "group/pool-compact",
+        "group/pool-fallback",
+        "group/pool-emergency"
+      ]
+    },
+    {
+      "id": "group/task-sota",
+      "layer": "task",
+      "name": "任务 · SOTA",
+      "routing": "order",
+      "stays": "turn",
+      "context": 272000,
+      "members": [
+        "group/pool-sota"
+      ]
+    },
+    {
+      "id": "group/entry-work",
+      "layer": "entry",
+      "name": "入口 · 总调度",
+      "routing": "order",
+      "stays": "turn",
+      "context": 1000000,
+      "classifier": "group/model-jev",
+      "intent-sure": "0.5",
+      "members": [
+        "group/task-general",
+        "group/task-implement",
+        "group/task-implement-strong",
+        "group/task-architect",
+        "group/task-review",
+        "group/task-tests",
+        "group/task-vision",
+        "group/task-compact"
+      ],
+      "rules": [
+        {
+          "use": "group/task-compact,group/task-general",
+          "when": {
+            "compact": true
+          }
+        },
+        {
+          "use": "group/task-implement-strong,group/task-implement",
+          "when": {},
+          "expressions": [
+            "message contains 强化实现"
+          ]
+        },
+        {
+          "use": "group/task-implement-strong,group/task-implement",
+          "when": {
+            "intent": "实施跨模块接口或数据契约重构、需要保持兼容的数据迁移、涉及并发一致性或事务正确性的修改，或需要追踪多个组件交互才能定位的缺陷；不包括局部增删改、格式调整、常规测试补充和仅输出方案的架构讨论"
+          }
+        },
+        {
+          "use": "group/task-review,group/task-general",
+          "when": {
+            "intent": "检查已有代码、方案或变更，主要交付问题与风险，不要求直接实施"
+          }
+        },
+        {
+          "use": "group/task-architect,group/task-general",
+          "when": {
+            "intent": "比较技术方案、设计系统或接口、规划迁移，主要交付方案决策"
+          }
+        },
+        {
+          "use": "group/task-tests,group/task-implement",
+          "when": {
+            "intent": "仅编写或修复常规测试及配置，不包含主要业务实现"
+          }
+        },
+        {
+          "use": "group/task-implement,group/task-architect",
+          "when": {
+            "intent": "实现功能、修改文件、修复缺陷、按截图实现界面，包括必要测试"
+          }
+        },
+        {
+          "use": "group/task-vision,group/task-general",
+          "when": {
+            "intent": "OCR、识图、图表解释或截图理解，主要交付视觉内容分析"
+          }
+        },
+        {
+          "use": "group/task-compact,group/task-general",
+          "when": {
+            "intent": "对给定资料进行摘要、提取要点、整理记录，不要求设计或实施"
+          }
+        },
+        {
+          "use": "group/task-general,group/task-architect",
+          "when": {
+            "intent": "解释技术概念、代码原理或因果关系；事实问答；翻译、润色和格式转换"
+          }
+        },
+        {
+          "use": "group/task-general",
+          "when": {
+            "intent": "寒暄、随口交流、确认或简单感想，无明确交付任务"
+          },
+          "use-effort": "low"
+        },
+        {
+          "use": "group/task-vision,group/task-general",
+          "when": {
+            "images": true
+          }
+        }
+      ]
+    }
   ]
 }

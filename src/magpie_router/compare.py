@@ -29,7 +29,7 @@ def topology_findings(groups: list[RouteGroup], spec_path: Path | None = None) -
     """按实时成员检查相邻层引用，规则目标与分类器也纳入同一契约。"""
     spec = load_spec(spec_path)
     layers = {group.id: group.layer for group in spec.groups}
-    expected_layers = {"entry": "task", "task": "pool"}
+    expected_layers = {"entry": "task", "task": "pool", "pool": "model"}
     findings = []
     actual_ids = {f"group/{group.id}" for group in groups}
     for missing in sorted(layers.keys() - actual_ids):
@@ -48,11 +48,13 @@ def topology_findings(groups: list[RouteGroup], spec_path: Path | None = None) -
         if group.classifier and group.classifier != "typesafe/jev-latest":
             references.append(group.classifier)
         for target in references:
-            if layer == "pool":
+            if layer == "model":
                 if target.startswith("group/"):
-                    findings.append(Finding("error", reference, f"资源池越层或反向引用路由组：{target}"))
+                    findings.append(Finding("error", reference, f"模型聚合引用了路由组：{target}"))
                 continue
             expected = expected_layers[layer]
+            if layer == "pool" and not target.startswith("group/"):
+                continue
             if layers.get(target) != expected:
                 findings.append(Finding("error", reference, f"应仅引用 {expected} 层，实际引用：{target}"))
     return findings
