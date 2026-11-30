@@ -26,7 +26,8 @@
       "members": [
         "opencode-zen-free/deepseek-v4.1-flash-free",
         "workbuddy/deepseek-v4.1-flash:low",
-        "opencode-go/deepseek-v4.1-flash:low"
+        "opencode-go/deepseek-v4.1-flash:low",
+        "trae-cn/deepseek-v4.1-flash-max:low"
       ]
     },
     {
@@ -41,19 +42,6 @@
         "workbuddy/hy4flash-free",
         "opencode-go/hy4-flash-free",
         "opencode-zen-free/hy4-flash-free"
-      ]
-    },
-    {
-      "id": "group/model-jev",
-      "layer": "model",
-      "kind": "model-group",
-      "name": "模型 · Jev",
-      "routing": "order",
-      "stays": "auto",
-      "context": 32768,
-      "members": [
-        "typesafe/jev-latest",
-        "opencode-go/jev-1.14"
       ]
     },
     {
@@ -282,7 +270,7 @@
       "routing": "order",
       "stays": "turn",
       "context": 1000000,
-      "classifier": "group/model-jev",
+      "classifier": "typesafe/jev-latest",
       "intent-sure": "0.3",
       "members": [
         "group/pool-general",
@@ -313,7 +301,7 @@
       "routing": "order",
       "stays": "turn",
       "context": 1000000,
-      "classifier": "group/model-jev",
+      "classifier": "typesafe/jev-latest",
       "intent-sure": "0.3",
       "members": [
         "group/pool-reason",
@@ -368,7 +356,7 @@
       "routing": "order",
       "stays": "turn",
       "context": 1000000,
-      "classifier": "group/model-jev",
+      "classifier": "typesafe/jev-latest",
       "intent-sure": "0.3",
       "members": [
         "group/pool-reason",
@@ -399,7 +387,7 @@
       "routing": "order",
       "stays": "turn",
       "context": 1000000,
-      "classifier": "group/model-jev",
+      "classifier": "typesafe/jev-latest",
       "intent-sure": "0.3",
       "members": [
         "group/pool-tests",
@@ -467,7 +455,7 @@
       "routing": "order",
       "stays": "turn",
       "context": 1000000,
-      "classifier": "group/model-jev",
+      "classifier": "typesafe/jev-latest",
       "intent-sure": "0.5",
       "members": [
         "group/task-general",

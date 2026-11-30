@@ -8,7 +8,9 @@ from magpie_router.cli import main
 from magpie_router.spec import load_spec
 
 
-def selected_target(group, *, matched_intent=None, images=False, compact=False, message=""):
+def selected_target(
+    group, *, matched_intent=None, images=False, compact=False, message=""
+):
     """按固定分类结果检查策略中的规则顺序，不调用 Magpie 或 Jev。"""
     for rule in group.rules:
         conditions = dict(rule.conditions)
@@ -52,14 +54,23 @@ class V4ScenarioTests(unittest.TestCase):
         ]
         for fragment, target in scenarios:
             matches = [
-                dict(rule.conditions)["intent"] for rule in work.rules
+                dict(rule.conditions)["intent"]
+                for rule in work.rules
                 if fragment in dict(rule.conditions).get("intent", "")
             ]
             with self.subTest(fragment=fragment):
                 self.assertEqual(len(matches), 1)
-                self.assertEqual(selected_target(work, matched_intent=matches[0], images=True), target)
-        self.assertEqual(selected_target(work, images=True, compact=True), "group/task-compact")
-        self.assertEqual(selected_target(work, message="请强化实现这个功能"), "group/task-implement-strong")
+                self.assertEqual(
+                    selected_target(work, matched_intent=matches[0], images=True),
+                    target,
+                )
+        self.assertEqual(
+            selected_target(work, images=True, compact=True), "group/task-compact"
+        )
+        self.assertEqual(
+            selected_target(work, message="请强化实现这个功能"),
+            "group/task-implement-strong",
+        )
 
     def test_classifier_failure_uses_deterministic_rules_or_default(self):
         """分类失败或无匹配时保留图片和默认路径，不声称验证了远端超时。"""
@@ -67,7 +78,9 @@ class V4ScenarioTests(unittest.TestCase):
         for outcome in ("失败", "超时", "无匹配", "无上下文的继续"):
             with self.subTest(outcome=outcome):
                 self.assertEqual(selected_target(work), "group/task-general")
-                self.assertEqual(selected_target(work, images=True), "group/task-vision")
+                self.assertEqual(
+                    selected_target(work, images=True), "group/task-vision"
+                )
 
     def test_task_rules_compile_and_change_default(self):
         """四个任务入口的意图规则确实选择不同于默认池的候选。"""
@@ -80,32 +93,49 @@ class V4ScenarioTests(unittest.TestCase):
         for reference, target in expected.items():
             group = self.groups[reference]
             with self.subTest(reference=reference):
-                self.assertEqual(group.classifier, "group/model-jev")
+                self.assertEqual(group.classifier, "typesafe/jev-latest")
                 self.assertEqual(len(group.rules), 2)
                 self.assertEqual(group.intent_sure, "0.3")
                 expression_rule, rule = group.rules
                 self.assertEqual(len(expression_rule.expressions), 1)
                 self.assertNotEqual(group.members[0], target)
                 self.assertEqual(selected_target(group), group.members[0])
-                self.assertEqual(selected_target(group, matched_intent=dict(rule.conditions)["intent"]), target)
-                self.assertIn("classifier=group/model-jev", rule_arguments(rule, group.classifier))
+                self.assertEqual(
+                    selected_target(
+                        group, matched_intent=dict(rule.conditions)["intent"]
+                    ),
+                    target,
+                )
+                self.assertIn(
+                    "classifier=typesafe/jev-latest",
+                    rule_arguments(rule, group.classifier),
+                )
 
     def test_new_rule_conditions_compile_and_strong_chain_falls_back(self):
         """新条件编译为 CLI 参数，强化规则显式声明普通实现为回退。"""
         work = self.groups["group/entry-work"]
         self.assertIn("group/task-implement-strong", work.members)
         self.assertEqual(work.intent_sure, "0.5")
-        strong_rules = [rule for rule in work.rules if "group/task-implement-strong" in rule.targets]
+        strong_rules = [
+            rule for rule in work.rules if "group/task-implement-strong" in rule.targets
+        ]
         self.assertEqual(len(strong_rules), 2)
         for rule in strong_rules:
-            self.assertEqual(rule.targets, ("group/task-implement-strong", "group/task-implement"))
+            self.assertEqual(
+                rule.targets, ("group/task-implement-strong", "group/task-implement")
+            )
         override = next(rule for rule in strong_rules if rule.expressions)
-        self.assertIn("when=message contains 强化实现", rule_arguments(override, work.classifier))
+        self.assertIn(
+            "when=message contains 强化实现", rule_arguments(override, work.classifier)
+        )
         chitchat = next(rule for rule in work.rules if rule.use_effort)
         self.assertEqual(chitchat.use_effort, "low")
         self.assertIn("use-effort=low", rule_arguments(chitchat, work.classifier))
         task = self.groups["group/task-general"]
-        self.assertIn(f"when={task.rules[0].expressions[0]}", rule_arguments(task.rules[0], task.classifier))
+        self.assertIn(
+            f"when={task.rules[0].expressions[0]}",
+            rule_arguments(task.rules[0], task.classifier),
+        )
 
     @patch("magpie_router.cli.sync_and_diff")
     def test_diff_exit_distinguishes_retired_and_unknown(self, diff):

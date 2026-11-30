@@ -2,7 +2,7 @@
 
 2026-11-11：唯一的 v4 目标配置见 `routing.json`；实际状态以 Magpie 为准，使用 `magpie-router route diff` 比较。旧版规范不再受支持。
 
-业务链采用 `entry-work → task-* → pool-* → 模型层`；模型层成员是 **Model Group**（`kind=model-group`，聚合同一模型的多条渠道）或 **Model Entry**（`kind=model`，单渠道路径）。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 引用 `group/model-jev`；该辅助引用不属于业务成员链。Magpie 不允许将含决策模型的组作为另一组的普通成员，所以 `model-jev` 只作分类器。详见 `docs/jev-migration.md` 与 `docs/adr/0006-model-layer-aggregation.md`。
+业务链采用 `entry-work → task-* → pool-* → 模型层`；模型层成员是 **Model Group**（`kind=model-group`，聚合同一模型的多条渠道）或 **Model Entry**（`kind=model`，单渠道路径）。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 直接引用 `typesafe/jev-latest`；该辅助引用不属于业务成员链。不把 Jev 做成模型聚合：2026-11-30 实测两条 Jev 路径都是 `not served now`，含它们的组不会出现在网关的模型清单里，无法验证上下文（详见 `docs/adr/0006-model-layer-aggregation.md`）。详见 `docs/jev-migration.md`。
 
 ## 任务入口
 
@@ -42,11 +42,12 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 | 模型聚合 | 档位 | 成员 | routing |
 | --- | --- | --- | --- |
 | `group/model-deepseek-max` | max | WorkBuddy、OpenCode Go、Trae CN | smart |
-| `group/model-deepseek-low` | low | OpenCode Zen Free、WorkBuddy、OpenCode Go | order（免费在前） |
+| `group/model-deepseek-low` | low | OpenCode Zen Free、WorkBuddy、OpenCode Go、Trae CN | order（免费在前） |
 | `group/model-hy4-flash-free` | 不限 | WorkBuddy、OpenCode Go、OpenCode Zen Free | order |
-| `group/model-jev` | 不限 | TypeSafe Jev、OpenCode Go | order |
 
-按档位拆组的原因：Magpie 的 `group/<id>` 成员不能带 `:effort`，档位只能固定在组内成员上，而池的成本契约恰恰依赖档位（`pool-tests` 只要 low）。代价是同一模型出现两个组，且天然 max 变体 `trae-cn/deepseek-v4.1-flash-max` 只能进 max 组，`pool-tests`/`pool-compact` 因此少一条 Trae 候选。
+Jev 不建聚合组：它是 Magpie 的辅助分类器，两条路径（`typesafe/jev-latest`、`opencode-go/jev-1.14`）实测都不可服务，组里没有可服务成员时也不进入网关模型清单，无法校验上下文。分类器仍直接写 `typesafe/jev-latest`。
+
+按档位拆组的原因：Magpie 的 `group/<id>` 成员不能带 `:effort`，档位只能固定在组内成员上，而池的成本契约恰恰依赖档位（`pool-tests` 只要 low）。代价是同一模型出现两个组，成员列表重复。Trae CN 两条档位都有实测存在的路径（`:low` 与 `:max`），因此同时进入两个组；这一点以线上配置为准，不按模型名里的 `-max` 推断档位。
 
 单渠道模型（Terra、Sol、Astra、Grok、Gemini、Qwen4）保留为 `kind=model` 的模型项，不建单成员组。组的顺序与 routing 全池共享：`pool-general` 与 `pool-emergency` 原先对 hy4 顺序的要求不同，合并后取同一个 `order`。
 
@@ -72,7 +73,7 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 ## 容量与验证边界
 
-普通任务和 Work 公布 1,000,000 tokens，强化入口公布 500,000，`pool-emergency` 公布 262,144，`task-sota` 沿用 Astra 的 272,000；模型聚合按组内可见容量公布（DeepSeek 两个组 1,000,000、Hy4 960,000、Jev 32,768）。池的公布容量不代表每个候选均可处理该长度。用户报告 Magpie 会跳过上下文不足的模型，独立 Long 入口已移除。图片过滤、输出预留、自动路由质量和配额收益尚未独立验证。
+普通任务和 Work 公布 1,000,000 tokens，强化入口公布 500,000，`pool-emergency` 公布 262,144，`task-sota` 沿用 Astra 的 272,000；模型聚合按组内可见容量公布（DeepSeek 两个组 1,000,000、Hy4 960,000）。池的公布容量不代表每个候选均可处理该长度。用户报告 Magpie 会跳过上下文不足的模型，独立 Long 入口已移除。图片过滤、输出预留、自动路由质量和配额收益尚未独立验证。
 
 Jev 已在合成文本下返回预期分类，但 Work 的完整真实请求分流效果尚未验证；Jev 标称 32k 上下文，不因外围组公布容量而扩大。`docs/routing-blueprint.drawio` 是可编辑总蓝图，路由结构及部署状态变化时同步维护。
 
