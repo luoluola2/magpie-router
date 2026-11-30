@@ -2,92 +2,236 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>路由四层架构</title>
 <style>
-  :root { color-scheme: light; --ink:#1c2430; --muted:#5c6776; --line:#d7dee8; --bg:#f6f8fb; }
-  body { margin:0; font:15px/1.45 "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:20px 28px 8px; }
-  h1 { margin:0 0 4px; font-size:22px; }
-  p { margin:0; color:var(--muted); }
-  main { display:grid; grid-template-columns:repeat(4,minmax(220px,1fr)); gap:14px; padding:16px 28px 28px; }
-  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
-  h2 { margin:0 0 10px; font-size:15px; }
-  h2 span { color:var(--muted); font-weight:500; }
-  article { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:0 0 8px; }
-  article.on { border-color:#2f6fed; background:#f3f7ff; }
-  button { all:unset; cursor:pointer; display:block; width:100%; }
-  strong { display:block; }
-  code { font-size:12px; color:var(--muted); }
-  ul { margin:6px 0 0; padding-left:16px; }
-  li { font-size:13px; }
-  .meta { margin-top:4px; font-size:12px; color:var(--muted); }
-  @media (max-width:980px) { main { grid-template-columns:1fr 1fr; } }
+  :root {
+    --ink:#e6ebf2; --muted:#8b97a8; --line:#2a3342; --bg:#12161c;
+    --accent:#8fb4ff;
+    --entry:#243044; --task:#1d3340; --pool:#1c332c; --model:#332818;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--bg);
+    font: 15px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  header { padding: 32px 48px 8px; }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 650; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .stage { position: relative; padding: 8px 32px 32px; }
+  main {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(180px, 1fr));
+    column-gap: 72px;
+    min-height: calc(100vh - 120px);
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 24px 16px;
+    border-radius: 16px;
+  }
+  section[data-layer="entry"] { background: color-mix(in srgb, var(--entry) 70%, transparent); }
+  section[data-layer="task"] { background: color-mix(in srgb, var(--task) 70%, transparent); }
+  section[data-layer="pool"] { background: color-mix(in srgb, var(--pool) 70%, transparent); }
+  section[data-layer="model"] { background: color-mix(in srgb, var(--model) 70%, transparent); }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .08em;
+    color: var(--muted);
+  }
+  h2 i { display: block; margin-top: 2px; font-style: normal; letter-spacing: 0; font-weight: 500; }
+  article {
+    background: #0e1218;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--tone, var(--line));
+    border-radius: 8px;
+    transition: border-color .15s, transform .15s;
+  }
+  article:hover { transform: translateY(-2px); }
+  article.on { border-color: var(--accent); background: #182033; }
+  article.dim { opacity: .28; }
+  button {
+    all: unset;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+  }
+  strong { display: block; font-size: 14px; font-weight: 650; }
+  svg.links {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  svg.links path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    opacity: .85;
+  }
+  .tip {
+    position: fixed;
+    z-index: 4;
+    display: none;
+    max-width: 280px;
+    padding: 10px 12px;
+    background: #0b0e13;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .tip b { display: block; margin-bottom: 4px; font-size: 13px; }
+  .tip div { color: var(--muted); }
+  @media (max-width: 900px) {
+    header, .stage { padding-left: 16px; padding-right: 16px; }
+    main { grid-template-columns: 1fr 1fr; column-gap: 32px; row-gap: 24px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <h1>路由四层架构</h1>
-  <p id="note">数据来自 config/routing.json。点一个组，看它引用谁、谁引用它。</p>
+  <p>悬停看成员。点击高亮整条引用链。</p>
 </header>
-<main id="board"></main>
+<div class="stage">
+  <svg class="links" id="links"></svg>
+  <main id="board"></main>
+</div>
+<div class="tip" id="tip"></div>
 <script>
 const spec = __SPEC__;
 const layers = [
-  ["entry", "1 路由层"],
-  ["task", "2 任务层"],
-  ["pool", "3 资源池层"],
-  ["model", "4 模型层"],
+  ["entry", "1 路由层", "总调度", "#6f8cff"],
+  ["task", "2 任务层", "按工作类型选池", "#4fc3d9"],
+  ["pool", "3 资源池层", "按任务职责选模型", "#4fd1a5"],
+  ["model", "4 模型层", "多渠道聚合或单渠道直连", "#e6b45c"],
 ];
 const byId = Object.fromEntries(spec.groups.map((group) => [group.id, group]));
 const usedBy = {};
 for (const group of spec.groups) {
-  for (const member of group.members) {
-    (usedBy[member] ||= []).push(group.id);
-  }
+  for (const member of group.members) (usedBy[member] ||= []).push(group.id);
 }
-const label = (id) => byId[id] ? byId[id].name : id.replace(/^group\//, "");
+const nameOf = (id) => byId[id] ? byId[id].name : id.split("/").pop();
 let selected = null;
 
-const text = (tag, value, className) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.textContent = value;
-  return node;
-};
+function chain(id) {
+  const seen = new Set([id]);
+  const edges = [];
+  const down = (from) => {
+    for (const member of (byId[from]?.members || [])) {
+      if (!byId[member]) continue;
+      edges.push([from, member]);
+      if (!seen.has(member)) { seen.add(member); down(member); }
+    }
+  };
+  const up = (to) => {
+    for (const parent of (usedBy[to] || [])) {
+      if (!byId[parent]) continue;
+      edges.push([parent, to]);
+      if (!seen.has(parent)) { seen.add(parent); up(parent); }
+    }
+  };
+  down(id);
+  up(id);
+  return { seen, edges };
+}
 
 function draw() {
-  const related = new Set();
-  if (selected && byId[selected]) {
-    related.add(selected);
-    byId[selected].members.forEach((id) => related.add(id));
-    (usedBy[selected] || []).forEach((id) => related.add(id));
-  }
+  const active = selected ? chain(selected) : null;
   const board = document.getElementById("board");
   board.replaceChildren();
-  for (const [key, title] of layers) {
+  for (const [key, title, hint, tone] of layers) {
     const section = document.createElement("section");
-    const heading = text("h2", title + " ");
-    heading.append(text("span", String(spec.groups.filter((group) => group.layer === key).length)));
+    section.dataset.layer = key;
+    const heading = document.createElement("h2");
+    heading.append(document.createTextNode(title));
+    const sub = document.createElement("i");
+    sub.textContent = hint;
+    heading.append(sub);
     section.append(heading);
     for (const group of spec.groups.filter((item) => item.layer === key)) {
       const article = document.createElement("article");
-      if (related.has(group.id)) article.className = "on";
+      article.dataset.id = group.id;
+      article.style.setProperty("--tone", tone);
+      if (active?.seen.has(group.id)) article.className = "on";
+      else if (active) article.className = "dim";
       const button = document.createElement("button");
-      button.append(text("strong", group.name), text("code", group.id));
-      button.append(text("div", group.routing + (group.classifier ? " · 分类器 " + label(group.classifier) : ""), "meta"));
-      const list = document.createElement("ul");
-      for (const member of group.members) list.append(text("li", label(member)));
-      button.append(list);
-      button.onclick = () => {
-        selected = selected === group.id ? null : group.id;
-        draw();
-      };
+      const strong = document.createElement("strong");
+      strong.textContent = group.name;
+      button.append(strong);
+      button.onmouseenter = (event) => showTip(event, group);
+      button.onmousemove = moveTip;
+      button.onmouseleave = hideTip;
+      button.onclick = () => { selected = selected === group.id ? null : group.id; draw(); };
       article.append(button);
       section.append(article);
     }
     board.append(section);
   }
+  requestAnimationFrame(drawLinks);
 }
+
+function showTip(event, group) {
+  const tip = document.getElementById("tip");
+  tip.replaceChildren();
+  const title = document.createElement("b");
+  title.textContent = group.name;
+  tip.append(title);
+  for (const member of group.members) {
+    const line = document.createElement("div");
+    line.textContent = nameOf(member);
+    tip.append(line);
+  }
+  tip.style.display = "block";
+  moveTip(event);
+}
+function moveTip(event) {
+  const tip = document.getElementById("tip");
+  tip.style.left = (event.clientX + 16) + "px";
+  tip.style.top = (event.clientY + 16) + "px";
+}
+function hideTip() { document.getElementById("tip").style.display = "none"; }
+
+function drawLinks() {
+  const svg = document.getElementById("links");
+  const box = svg.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  svg.replaceChildren();
+  if (!selected) return;
+  const center = (id, side) => {
+    const node = document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if (!node) return null;
+    const rect = node.getBoundingClientRect();
+    return {
+      x: (side === "left" ? rect.left : rect.right) - box.left,
+      y: rect.top + rect.height / 2 - box.top,
+    };
+  };
+  for (const [from, to] of chain(selected).edges) {
+    const a = center(from, "right");
+    const b = center(to, "left");
+    if (!a || !b) continue;
+    const bend = Math.max(36, Math.abs(b.x - a.x) * 0.45);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`);
+    svg.append(path);
+  }
+}
+window.addEventListener("resize", drawLinks);
 draw();
 </script>
 </body>
