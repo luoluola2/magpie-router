@@ -49,8 +49,7 @@ RETIRED_GROUPS = frozenset(
 # OpenCode Go 的额度按模型分别计算；只有已核实规格与价格的路径可进入自动池。
 # glm-5.3 促销段已于 2026-11-30 结束，longcat-2.5-free 已不再供应，两者均已移出。
 # hy4-flash-free 为 2026-11-19 起免费路径，属 Subsidized Price。
-# 模型层成员分两类：聚合同一模型多条渠道的 model-group，与单渠道直接引用的 model。
-MODEL_LAYER_KINDS = frozenset({"model-group", "model"})
+# 第四层只收录需聚合多渠道的模型；单渠道模型在资源池里直接写供应商路径。
 OPENCODE_GO_POOL_MODELS = frozenset(
     {
         "deepseek-v4.1-flash",
@@ -75,7 +74,6 @@ class DesiredGroup:
     context: int | None = None
     layer: str = ""
     intent_sure: str = ""
-    kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -141,7 +139,6 @@ def _desired_group(raw: dict) -> DesiredGroup:
         "context",
         "layer",
         "intent-sure",
-        "kind",
     }:
         raise MagpieError("路由组结构或字段不受支持。")
     reference = _reference(raw.get("id"))
@@ -207,9 +204,8 @@ def _desired_group(raw: dict) -> DesiredGroup:
         if isinstance(intent_sure, bool) or not 0 <= sure <= 1:
             raise MagpieError(f"{reference} 的 intent-sure 须在 0 到 1 之间。")
         intent_sure = str(intent_sure)
-    kind = raw.get("kind", "")
-    if kind != "" and kind not in MODEL_LAYER_KINDS:
-        raise MagpieError(f"{reference} 的 kind 必须是 model-group 或 model。")
+    if raw.get("kind"):
+        raise MagpieError(f"{reference} 不再使用 kind：模型层只建多渠道模型聚合。")
     return DesiredGroup(
         raw["id"],
         raw.get("routing", ""),
@@ -221,7 +217,6 @@ def _desired_group(raw: dict) -> DesiredGroup:
         context,
         raw.get("layer", ""),
         intent_sure,
-        kind,
     )
 
 
@@ -300,17 +295,10 @@ def _validate_v4(spec: DesiredSpec) -> None:
             "pool": ("group/pool-", "资源池 · "),
         }
         if group.layer == "model":
-            if group.kind == "model-group":
-                prefix, label = "group/model-", "模型 · "
-            elif group.kind == "model":
-                prefix, label = "group/model-", "模型项 · "
-            else:
-                raise MagpieError(f"{group.id} 是模型层成员但缺少 kind。")
+            prefix, label = "group/model-", "模型 · "
         elif group.layer not in prefixes:
             raise MagpieError(f"{group.id} 的层级无效。")
         else:
-            if group.kind:
-                raise MagpieError(f"{group.id} 不是模型层，不能声明 kind。")
             prefix, label = prefixes[group.layer]
         if (
             not group.id.startswith(prefix)
@@ -319,13 +307,7 @@ def _validate_v4(spec: DesiredSpec) -> None:
         ):
             raise MagpieError(f"{group.id} 的名称或 ID 不符合 v4 命名规范。")
         names.add(group.name)
-        if group.classifier and not (
-            group.classifier == "typesafe/jev-latest"
-            or (
-                group.classifier in groups
-                and groups[group.classifier].kind == "model-group"
-            )
-        ):
+        if group.classifier and group.classifier != "typesafe/jev-latest":
             raise MagpieError(f"{group.id} 的分类器不符合原生 Jev 契约。")
         for rule in group.rules:
             if not set(rule.targets) <= set(group.members):
@@ -353,6 +335,10 @@ def _validate_v4(spec: DesiredSpec) -> None:
                         f"{group.id} 包含未列入 OpenCode Go 池白名单的模型：{reference}"
                     )
             elif group.layer == "model":
+                if len(group.members) < 2:
+                    raise MagpieError(
+                        f"{group.id} 只聚合多条渠道的同一模型；单渠道模型由资源池直接引用。"
+                    )
                 if reference.startswith("group/"):
                     raise MagpieError(
                         f"{group.id} 的模型聚合只能引用供应商路径：{reference}"
@@ -360,7 +346,6 @@ def _validate_v4(spec: DesiredSpec) -> None:
                 provider, model = model_reference(reference).split("/", 1)
                 if (
                     provider == "opencode-go"
-                    and group.kind != "model-group"
                     and model not in OPENCODE_GO_POOL_MODELS
                 ):
                     raise MagpieError(
@@ -390,28 +375,17 @@ def _validate_v4(spec: DesiredSpec) -> None:
         raise MagpieError(
             f"资源池未被任务组引用：{', '.join(sorted(pools - used_pools))}"
         )
-    model_groups = {group.id for group in spec.groups if group.kind == "model-group"}
-    referenced_models = set(used_models) | {
-        group.classifier for group in spec.groups if group.classifier
-    }
-    if model_groups - referenced_models:
+    model_groups = {group.id for group in spec.groups if group.layer == "model"}
+    if model_groups - used_models:
         raise MagpieError(
-            f"模型聚合未被资源池引用：{', '.join(sorted(model_groups - referenced_models))}"
+            f"模型聚合未被资源池引用：{', '.join(sorted(model_groups - used_models))}"
         )
     if groups["group/task-sota"].members != ("group/pool-sota",):
         raise MagpieError("SOTA 必须仅引用手动资源池。")
     if groups["group/task-implement-strong"].members != ("group/pool-build-strong",):
         raise MagpieError("强化实现不能回退到普通池。")
     strong_head = groups["group/pool-build-strong"].members[0]
-    if not (
-        strong_head.startswith("codex/gpt-6.")
-        and strong_head.endswith(":xhigh")
-        or (
-            strong_head.startswith("group/")
-            and groups[strong_head].members[0].endswith(":xhigh")
-            and groups[strong_head].members[0].startswith("codex/gpt-6.")
-        )
-    ):
+    if not (strong_head.startswith("codex/gpt-6.") and strong_head.endswith(":xhigh")):
         raise MagpieError("强化池必须以 Sol 的 xhigh 推理为首选。")
     work = groups["group/entry-work"]
     strong = "group/task-implement-strong"

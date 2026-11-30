@@ -2,7 +2,7 @@
 
 2026-11-11：唯一的 v4 目标配置见 `routing.json`；实际状态以 Magpie 为准，使用 `magpie-router route diff` 比较。旧版规范不再受支持。
 
-业务链采用 `entry-work → task-* → pool-* → 模型层`；模型层成员是 **Model Group**（`kind=model-group`，聚合同一模型的多条渠道）或 **Model Entry**（`kind=model`，单渠道路径）。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 直接引用 `typesafe/jev-latest`；该辅助引用不属于业务成员链。不把 Jev 做成模型聚合：2026-11-30 实测两条 Jev 路径都是 `not served now`，含它们的组不会出现在网关的模型清单里，无法验证上下文（详见 `docs/adr/0006-model-layer-aggregation.md`）。详见 `docs/jev-migration.md`。
+业务链采用 `entry-work → task-* → pool-* → 模型层`。资源池的成员要么是 **Model Group**（`group/model-*`，聚合同一模型的多条渠道），要么是 **Model Entry**（直接写的 `provider/model` 单渠道路径）；单渠道模型不建组。Jev 是 Magpie 原生辅助分类器，任务入口和 Work 直接引用 `typesafe/jev-latest`；该辅助引用不属于业务成员链。不把 Jev 做成模型聚合：2026-11-30 实测两条 Jev 路径都是 `not served now`，含它们的组不会出现在网关的模型清单里，无法验证上下文（详见 `docs/adr/0006-model-layer-aggregation.md`）。详见 `docs/jev-migration.md`。
 
 ## 任务入口
 
@@ -37,7 +37,7 @@ Work 的 12 条规则依次覆盖压缩、显式强化文字、强化意图、�
 
 ## 模型层
 
-第四层只回答「同一模型从哪条渠道走」，不再平铺供应商路径。`kind=model-group` 的组聚合同一 Model 的多条 Provider Offer，`kind=model` 的组是单渠道模型项；资源池只引用这两类成员，模型层自身只引用 `provider/model`，不再嵌套组。路径别名与模型身份的证据仍以 `docs/adr/0004-model-and-provider-offers.md` 为准。
+第四层只建「同一模型由多条渠道提供」的组，成员一律是 `provider/model`，不再嵌套组。单渠道模型不建组：资源池直接写它的路径（Model Entry），带不带的档位由池自己决定。只为转引而存在的单成员组是冗余。路径别名与模型身份的证据仍以 `docs/adr/0004-model-and-provider-offers.md` 为准。
 
 | 模型聚合 | 档位 | 成员 | routing |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Jev 不建聚合组：它是 Magpie 的辅助分类器，两条路径（`typesaf
 
 按档位拆组的原因：Magpie 的 `group/<id>` 成员不能带 `:effort`，档位只能固定在组内成员上，而池的成本契约恰恰依赖档位（`pool-tests` 只要 low）。代价是同一模型出现两个组，成员列表重复。Trae CN 两条档位都有实测存在的路径（`:low` 与 `:max`），因此同时进入两个组；这一点以线上配置为准，不按模型名里的 `-max` 推断档位。
 
-单渠道模型（Terra、Sol、Astra、Grok、Gemini、Qwen4）保留为 `kind=model` 的模型项，不建单成员组。组的顺序与 routing 全池共享：`pool-general` 与 `pool-emergency` 原先对 hy4 顺序的要求不同，合并后取同一个 `order`。
+单渠道模型（Terra、Sol、Astra、Grok、Gemini、Qwen4）在资源池里直接写路径，例如 `pool-build` 的 `codex/gpt-6.1-terra`、`pool-sota` 的 `codex/gpt-6.2-astra`。组的顺序与 routing 全池共享：`pool-general` 与 `pool-emergency` 原先对 hy4 顺序的要求不同，合并后取同一个 `order`。
 
 ## 资源池和成本
 

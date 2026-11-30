@@ -114,8 +114,8 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(
             groups["group/pool-build"].members,
             (
-                "group/model-gpt-6-1-terra",
-                "group/model-grok-4-7-500k-xhigh",
+                "codex/gpt-6.1-terra",
+                "grok/grok-4.7@500k:xhigh",
                 "group/model-deepseek-max",
             ),
         )

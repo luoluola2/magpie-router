@@ -4,7 +4,6 @@
     {
       "id": "group/model-deepseek-max",
       "layer": "model",
-      "kind": "model-group",
       "name": "模型 · DeepSeek Max",
       "routing": "smart",
       "stays": "auto",
@@ -18,7 +17,6 @@
     {
       "id": "group/model-deepseek-low",
       "layer": "model",
-      "kind": "model-group",
       "name": "模型 · DeepSeek Low",
       "routing": "order",
       "stays": "auto",
@@ -33,7 +31,6 @@
     {
       "id": "group/model-hy4-flash-free",
       "layer": "model",
-      "kind": "model-group",
       "name": "模型 · Hy4 Flash Free",
       "routing": "order",
       "stays": "auto",
@@ -42,102 +39,6 @@
         "workbuddy/hy4flash-free",
         "opencode-go/hy4-flash-free",
         "opencode-zen-free/hy4-flash-free"
-      ]
-    },
-    {
-      "id": "group/model-gpt-6-2-sol",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · GPT-6.2 Sol",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "codex/gpt-6.2-sol"
-      ]
-    },
-    {
-      "id": "group/model-gpt-6-2-sol-xhigh",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · GPT-6.2 Sol Xhigh",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "codex/gpt-6.2-sol:xhigh"
-      ]
-    },
-    {
-      "id": "group/model-gpt-6-2-astra",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · GPT-6.2 Astra",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "codex/gpt-6.2-astra"
-      ]
-    },
-    {
-      "id": "group/model-gpt-6-1-terra",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · GPT-6.1 Terra",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "codex/gpt-6.1-terra"
-      ]
-    },
-    {
-      "id": "group/model-grok-4-7-500k",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · Grok 4.7 500k",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "grok/grok-4.7@500k"
-      ]
-    },
-    {
-      "id": "group/model-grok-4-7-500k-xhigh",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · Grok 4.7 500k Xhigh",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "grok/grok-4.7@500k:xhigh"
-      ]
-    },
-    {
-      "id": "group/model-gemini-4-argon-high",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · Gemini 4 Argon High",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "opencode-go/gemini-4-argon:high"
-      ]
-    },
-    {
-      "id": "group/model-qwen4-max-high",
-      "layer": "model",
-      "kind": "model",
-      "name": "模型项 · Qwen4 Max High",
-      "routing": "order",
-      "stays": "auto",
-      "context": 1000000,
-      "members": [
-        "opencode-go/qwen4-max:high"
       ]
     },
     {
@@ -160,9 +61,9 @@
       "stays": "auto",
       "context": 500000,
       "members": [
-        "group/model-gpt-6-2-sol",
+        "codex/gpt-6.2-sol",
         "group/model-deepseek-max",
-        "group/model-grok-4-7-500k"
+        "grok/grok-4.7@500k"
       ]
     },
     {
@@ -173,8 +74,8 @@
       "stays": "auto",
       "context": 1000000,
       "members": [
-        "group/model-gpt-6-1-terra",
-        "group/model-grok-4-7-500k-xhigh",
+        "codex/gpt-6.1-terra",
+        "grok/grok-4.7@500k:xhigh",
         "group/model-deepseek-max"
       ]
     },
@@ -186,9 +87,9 @@
       "stays": "auto",
       "context": 500000,
       "members": [
-        "group/model-gpt-6-2-sol-xhigh",
-        "group/model-gemini-4-argon-high",
-        "group/model-qwen4-max-high"
+        "codex/gpt-6.2-sol:xhigh",
+        "opencode-go/gemini-4-argon:high",
+        "opencode-go/qwen4-max:high"
       ]
     },
     {
@@ -223,7 +124,7 @@
       "stays": "auto",
       "context": 1048576,
       "members": [
-        "group/model-gpt-6-1-terra",
+        "codex/gpt-6.1-terra",
         "group/model-deepseek-max",
         "group/model-hy4-flash-free"
       ]
@@ -238,7 +139,7 @@
       "members": [
         "group/model-deepseek-low",
         "group/model-hy4-flash-free",
-        "group/model-grok-4-7-500k"
+        "grok/grok-4.7@500k"
       ]
     },
     {
@@ -260,7 +161,7 @@
       "stays": "turn",
       "context": 1000000,
       "members": [
-        "group/model-gpt-6-2-astra"
+        "codex/gpt-6.2-astra"
       ]
     },
     {
