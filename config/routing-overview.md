@@ -77,6 +77,8 @@ Jev 不建聚合组：它是 Magpie 的辅助分类器，两条路径（`typesaf
 
 Jev 已在合成文本下返回预期分类，但 Work 的完整真实请求分流效果尚未验证；Jev 标称 32k 上下文，不因外围组公布容量而扩大。`docs/routing-blueprint.drawio` 是可编辑总蓝图，路由结构及部署状态变化时同步维护。
 
+`docs/architecture.html` 是路由四层架构的可视化模板，数据来自 `config/routing.json`。修改 `config/routing.json` 后，用 `publish_artifact` 更新 artifact `dvkn4sh6apliiyeq25ilfhdabm`（http://127.0.0.1:3425/a/dvkn4sh6apliiyeq25ilfhdabm/）：把模板中的 `__SPEC__` 替换为当前 `routing.json` 内容，发布新版本。
+
 ## 日常维护
 
 用户显式调用 `magpie-maintain` 时复查当前建档范围：刷新模型与供应商报价，只在已建档供应商和 `[MR]` 组里发现新候选，并按能力、成本、额度和拓扑形成提案。候选和额度原文留在 `state/evidence/`，SQLite 只追加一行运行摘要。没有本次批准不改路由；供应商、成本模型和免费模型档案也只提案。按需观测目录、模型规格和价格，区分实际观测、用户确认和未知；新增或下架模型先形成建议。`magpie-router route diff` 用 `RETIRED` 标记明确退役但仍存在的旧组，用 `UNKNOWN` 标记未纳入规范的组；两者均不会自动删除。处理退役组前检查路由、分类器和客户端引用。`route apply --yes` 按依赖顺序应用整份规范的差异；执行前必须确认 diff 中每个组都在本次批准范围内，逐组核对基线、回读并同步 SQLite。不记录密钥、完整会话或原始请求。模型目录不完整时标记 `partial`。

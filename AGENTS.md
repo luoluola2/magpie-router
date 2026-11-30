@@ -41,5 +41,6 @@
 - 运行数据库、快照、脱敏证据与工作项保存在忽略跟踪的 `state/`；`.local/` 仅保存用户级全局规范稿等本机文件，也禁止跟踪。
 - 不提交凭据、magpie 备份、完整会话、原始请求、个人使用记录或本机绝对路径。
 - 工作项和决策记录遵循 `docs/agents/issue-tracker.md` 与 `docs/agents/domain.md`。
+- 修改 `config/routing.json` 后，用 `publish_artifact` 更新 artifact `dvkn4sh6apliiyeq25ilfhdabm`（http://127.0.0.1:3425/a/dvkn4sh6apliiyeq25ilfhdabm/）：把 `docs/architecture.html` 中的 `__SPEC__` 替换为当前 `routing.json` 内容，发布新版本。
 - 提交采用 `type: 一句中文动宾描述`，每个提交聚焦一个逻辑变更。
 - 完成一个可独立验证的逻辑变更并通过相关检查后，及时创建本地 Git 提交；仅暂存本次核实的文件或改动，不混入无关成果。推送仍需明确授权。

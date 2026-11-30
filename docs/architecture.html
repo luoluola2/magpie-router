@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>路由四层架构</title>
+<style>
+  :root { color-scheme: light; --ink:#1c2430; --muted:#5c6776; --line:#d7dee8; --bg:#f6f8fb; }
+  body { margin:0; font:15px/1.45 "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 28px 8px; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  p { margin:0; color:var(--muted); }
+  main { display:grid; grid-template-columns:repeat(4,minmax(220px,1fr)); gap:14px; padding:16px 28px 28px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+  h2 { margin:0 0 10px; font-size:15px; }
+  h2 span { color:var(--muted); font-weight:500; }
+  article { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:0 0 8px; }
+  article.on { border-color:#2f6fed; background:#f3f7ff; }
+  button { all:unset; cursor:pointer; display:block; width:100%; }
+  strong { display:block; }
+  code { font-size:12px; color:var(--muted); }
+  ul { margin:6px 0 0; padding-left:16px; }
+  li { font-size:13px; }
+  .meta { margin-top:4px; font-size:12px; color:var(--muted); }
+  @media (max-width:980px) { main { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>路由四层架构</h1>
+  <p id="note">数据来自 config/routing.json。点一个组，看它引用谁、谁引用它。</p>
+</header>
+<main id="board"></main>
+<script>
+const spec = __SPEC__;
+const layers = [
+  ["entry", "1 路由层"],
+  ["task", "2 任务层"],
+  ["pool", "3 资源池层"],
+  ["model", "4 模型层"],
+];
+const byId = Object.fromEntries(spec.groups.map((group) => [group.id, group]));
+const usedBy = {};
+for (const group of spec.groups) {
+  for (const member of group.members) {
+    (usedBy[member] ||= []).push(group.id);
+  }
+}
+const label = (id) => byId[id] ? byId[id].name : id.replace(/^group\//, "");
+let selected = null;
+
+const text = (tag, value, className) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = value;
+  return node;
+};
+
+function draw() {
+  const related = new Set();
+  if (selected && byId[selected]) {
+    related.add(selected);
+    byId[selected].members.forEach((id) => related.add(id));
+    (usedBy[selected] || []).forEach((id) => related.add(id));
+  }
+  const board = document.getElementById("board");
+  board.replaceChildren();
+  for (const [key, title] of layers) {
+    const section = document.createElement("section");
+    const heading = text("h2", title + " ");
+    heading.append(text("span", String(spec.groups.filter((group) => group.layer === key).length)));
+    section.append(heading);
+    for (const group of spec.groups.filter((item) => item.layer === key)) {
+      const article = document.createElement("article");
+      if (related.has(group.id)) article.className = "on";
+      const button = document.createElement("button");
+      button.append(text("strong", group.name), text("code", group.id));
+      button.append(text("div", group.routing + (group.classifier ? " · 分类器 " + label(group.classifier) : ""), "meta"));
+      const list = document.createElement("ul");
+      for (const member of group.members) list.append(text("li", label(member)));
+      button.append(list);
+      button.onclick = () => {
+        selected = selected === group.id ? null : group.id;
+        draw();
+      };
+      article.append(button);
+      section.append(article);
+    }
+    board.append(section);
+  }
+}
+draw();
+</script>
+</body>
+</html>

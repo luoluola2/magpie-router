@@ -15,7 +15,7 @@ description: 盘点、诊断和维护 magpie 的多供应商路由；用于调�
 4. 修改 `config/routing.json` 后运行 `magpie-router route diff`。它会同步 SQLite 镜像，并通过只读网关模型元数据核对公布容量；读取失败时停止。重新观测后确认每项差异仍在批准范围内，基线漂移时重新计划，不继续写入。
 5. 获得本次明确批准后运行 `magpie-router route apply --yes`。按依赖顺序逐组应用，验证每个组；失败时会尝试恢复失败组并停止，已成功组不会自动回滚。
 6. 应用后回读受影响组，再运行 `magpie-router route diff` 与 `magpie-router audit`。检查本地应用日志和 `state/snapshots/` 回滚快照；确认镜像、实际配置和目标一致，并报告失败与未验证项。
-7. 路由或领域语义变化时同步更新 `config/routing-overview.md` 与 `GLOSSARY.md`。脱敏证据、回滚快照和工作记录放入 `state/evidence/`、`state/snapshots/`、`state/work/`；不把凭据、原始请求、配额或会话写入仓库。
+7. 路由或领域语义变化时同步更新 `config/routing-overview.md` 与 `GLOSSARY.md`。修改 `config/routing.json` 后，用 `publish_artifact` 更新 artifact `dvkn4sh6apliiyeq25ilfhdabm`（http://127.0.0.1:3425/a/dvkn4sh6apliiyeq25ilfhdabm/）：把 `docs/architecture.html` 中的 `__SPEC__` 替换为当前 `routing.json` 内容，发布新版本。脱敏证据、回滚快照和工作记录放入 `state/evidence/`、`state/snapshots/`、`state/work/`；不把凭据、原始请求、配额或会话写入仓库。
 
 ## 完成标准
 
